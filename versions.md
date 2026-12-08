@@ -17,6 +17,17 @@ Se reconoce el prefijo al inicio del mensaje de commit.
 
 ## Versiones publicadas
 
+### 0.5.0
+
+0.4.0 → 0.5.0 · Incremento menor · 1 commits · 2026-12-08
+
+**Nuevas funcionalidades**
+
+- `c54766e` feat: Adding multi-tenancy, listing payments in the calendar and crossing out already done tasks
+
+---
+
+
 ### 0.4.0
 
 0.3.1 → 0.4.0 · Incremento menor · 1 commits · 2026-11-28
