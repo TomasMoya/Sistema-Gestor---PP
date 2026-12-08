@@ -44,3 +44,6 @@ next-env.d.ts
 .claude/
 AGENTS.md
 CLAUDE.md
+
+# graphify
+graphify-out/

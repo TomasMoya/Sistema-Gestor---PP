@@ -145,11 +145,16 @@
   .gp-sheet__grip { display: none; }
 }
 
-/* ---------- Conmutador de tema (flotante, posicionado respecto al marco como el FAB) ---------- */
-.gp-screen__theme-toggle {
+/* ---------- Conmutador de tema + cerrar sesión (flotantes, apilados como el FAB) ---------- */
+.gp-screen__float-stack {
   position: absolute;
   left: var(--space-4);
   bottom: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.gp-screen__float-stack .gp-iconbtn {
   background: var(--surface-raised);
   box-shadow: var(--elevation-3);
 }
@@ -252,6 +257,21 @@
 }
 textarea.gp-field__control { padding: var(--space-3); min-height: 80px; resize: vertical; }
 .gp-field__control:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+/* Botón de solo-ícono dentro de un `gp-field` (p. ej. "Agregar" categoría, "Calendario"): activo = mismo
+   tratamiento de "seleccionado" que ya usan FilterChip/SegmentedButton. */
+button.gp-field__control[aria-pressed="true"] { background: var(--primary-soft); color: var(--on-primary-soft); box-shadow: none; }
+/* `<input type="date">`: oculta el ícono nativo del selector y estira su área clickeable a todo el
+   campo, para que abra el selector de fecha nativo se toque donde se toque (solo WebKit/Blink). */
+.gp-date--full-click { position: relative; }
+.gp-date--full-click::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
 .gp-segmented { display: flex; gap: var(--space-2); }
 .gp-segmented button {
   flex: 1;
@@ -266,3 +286,34 @@ textarea.gp-field__control { padding: var(--space-3); min-height: 80px; resize: 
 }
 .gp-segmented button[aria-pressed="true"],
 .gp-segmented button[aria-checked="true"] { background: var(--primary-soft); color: var(--on-primary-soft); box-shadow: none; }
+
+/* ---------- Spinner de carga (botones con aria-busy) ---------- */
+.gp-spinner {
+  width: 18px;
+  height: 18px;
+  border-radius: var(--radius-full);
+  border: 2px solid color-mix(in srgb, currentColor 30%, transparent);
+  border-top-color: currentColor;
+  animation: gp-spin 0.7s linear infinite;
+  flex: none;
+}
+@keyframes gp-spin {
+  to { transform: rotate(360deg); }
+}
+
+/* ---------- Calendario: elemento ya hecho (el bundle solo cubre `.gp-item--done`) ---------- */
+.gp-cal__chip.is-done > span { text-decoration: line-through; color: var(--ink-muted); }
+
+/* ---------- Aviso / banner (error general, etc.) ---------- */
+.gp-alert {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--danger-soft);
+  color: var(--danger);
+  font: 500 14px/20px var(--font-sans);
+}
+.gp-alert .gp-ico { font-size: 20px; flex: none; }
+.gp-alert--success { background: var(--success-soft); color: var(--success); }

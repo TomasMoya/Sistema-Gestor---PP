@@ -1,28 +1,73 @@
-import type { Task } from "../types";
+import { formatCurrency } from "../format";
+import type { Movement, Task } from "../types";
 
-/**
- * No hay entidad "evento" todavía (solo tareas y pagos): la tabla `calendar_events` no existe en
- * la base real. Una tarea con `paymentId` (es_pago) se muestra como pago; el resto, como tarea.
- */
 export type CalendarItemType = "task" | "payment";
 
-export function itemType(task: Task): CalendarItemType {
-  return task.paymentId ? "payment" : "task";
+interface CalendarItemBase {
+  id: string;
+  date: string; // yyyy-mm-dd
+  type: CalendarItemType;
+  title: string;
+  done: boolean;
 }
+
+/**
+ * Un día del calendario puede traer una tarea (interactiva: casilla + prioridad) o un pago, que
+ * puede venir de una tarea con `es_pago` o de un movimiento de Finanzas marcado "mostrar en
+ * calendario" — ambos se muestran igual (solo lectura: título + importe ya formateado).
+ */
+export type CalendarItem =
+  | (CalendarItemBase & { type: "task"; task: Task })
+  | (CalendarItemBase & { type: "payment"; amountLabel: string });
 
 export const CALENDAR_TYPE_LABEL: Record<CalendarItemType, string> = {
   task: "Tarea",
   payment: "Pago",
 };
 
-/** Agrupa las tareas con fecha por día (`yyyy-mm-dd`), para buscar los elementos de una celda o de la agenda en O(1). */
-export function groupTasksByDate(tasks: Task[]): Map<string, Task[]> {
-  const map = new Map<string, Task[]>();
+/** Tareas con fecha de vencimiento → ítems de calendario (pago si `es_pago`, tarea si no). */
+export function tasksToCalendarItems(tasks: Task[]): CalendarItem[] {
+  const items: CalendarItem[] = [];
   for (const task of tasks) {
     if (!task.dueDate) continue;
-    const list = map.get(task.dueDate);
-    if (list) list.push(task);
-    else map.set(task.dueDate, [task]);
+    if (task.paymentId) {
+      items.push({
+        id: task.id,
+        date: task.dueDate,
+        type: "payment",
+        title: task.title,
+        done: task.done,
+        amountLabel: formatCurrency(task.amount ?? 0),
+      });
+    } else {
+      items.push({ id: task.id, date: task.dueDate, type: "task", title: task.title, done: task.done, task });
+    }
+  }
+  return items;
+}
+
+/**
+ * Movimientos de Finanzas marcados "mostrar en calendario" → ítems de tipo pago. No tienen un
+ * estado "hecho" propio (a diferencia de las tareas-pago): se tachan cuando su fecha ya pasó.
+ */
+export function movementsToCalendarItems(movements: Movement[], todayIso: string): CalendarItem[] {
+  return movements.map((movement) => ({
+    id: movement.id,
+    date: movement.date,
+    type: "payment",
+    title: movement.note || movement.category?.name || "Gasto",
+    done: movement.date <= todayIso,
+    amountLabel: formatCurrency(movement.amount, movement.currency),
+  }));
+}
+
+/** Agrupa los ítems por día (`yyyy-mm-dd`), para buscar los de una celda o de la agenda en O(1). */
+export function groupCalendarItemsByDate(items: CalendarItem[]): Map<string, CalendarItem[]> {
+  const map = new Map<string, CalendarItem[]>();
+  for (const item of items) {
+    const list = map.get(item.date);
+    if (list) list.push(item);
+    else map.set(item.date, [item]);
   }
   return map;
 }

@@ -35,6 +35,7 @@ function movementToFormInitial(movement: Movement): MovementFormInput {
     category: movement.category?.id,
     date: movement.date,
     note: movement.note,
+    showInCalendar: movement.showInCalendar,
   };
 }
 

@@ -1,6 +1,5 @@
 import { diffInCalendarDays, formatWeekdayDay, parseISODate } from "@/lib/format";
-import { itemType } from "@/lib/calendario/calendar-items";
-import type { Task } from "@/lib/types";
+import type { CalendarItem } from "@/lib/calendario/calendar-items";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { GroupedList } from "@/components/ui/GroupedList";
 import { CalendarPaymentRow } from "./CalendarPaymentRow";
@@ -8,7 +7,7 @@ import { CalendarTaskRow } from "./CalendarTaskRow";
 
 interface DayAgendaProps {
   selectedDate: string;
-  items: Task[];
+  items: CalendarItem[];
   today: Date;
   onToggleTask: (id: string, done: boolean) => void;
 }
@@ -24,8 +23,8 @@ function formatAgendaHeading(selectedDate: string, today: Date): string {
 
 /** Agenda del día seleccionado: tareas y pagos de ese día, agrupados; oculta los grupos vacíos. */
 export function DayAgenda({ selectedDate, items, today, onToggleTask }: DayAgendaProps) {
-  const tasks = items.filter((item) => itemType(item) === "task");
-  const payments = items.filter((item) => itemType(item) === "payment");
+  const tasks = items.filter((item) => item.type === "task");
+  const payments = items.filter((item) => item.type === "payment");
 
   return (
     <section className="gp-section" aria-label="Agenda del día">
@@ -42,8 +41,13 @@ export function DayAgenda({ selectedDate, items, today, onToggleTask }: DayAgend
         <>
           <div className="gp-group-label">Tareas del día</div>
           <GroupedList aria-label="Tareas del día">
-            {tasks.map((task) => (
-              <CalendarTaskRow key={task.id} task={task} today={today} onToggle={(done) => onToggleTask(task.id, done)} />
+            {tasks.map((item) => (
+              <CalendarTaskRow
+                key={item.id}
+                task={item.task}
+                today={today}
+                onToggle={(done) => onToggleTask(item.task.id, done)}
+              />
             ))}
           </GroupedList>
         </>
@@ -53,8 +57,8 @@ export function DayAgenda({ selectedDate, items, today, onToggleTask }: DayAgend
         <>
           <div className="gp-group-label">Pagos</div>
           <GroupedList aria-label="Pagos">
-            {payments.map((task) => (
-              <CalendarPaymentRow key={task.id} task={task} />
+            {payments.map((item) => (
+              <CalendarPaymentRow key={item.id} title={item.title} amountLabel={item.amountLabel} done={item.done} />
             ))}
           </GroupedList>
         </>

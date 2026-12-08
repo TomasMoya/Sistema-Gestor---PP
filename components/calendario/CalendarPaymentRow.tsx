@@ -1,18 +1,19 @@
-import { formatCurrency } from "@/lib/format";
-import type { Task } from "@/lib/types";
+import { cn } from "@/lib/cn";
 
 interface CalendarPaymentRowProps {
-  task: Task;
+  title: string;
+  amountLabel: string;
+  done: boolean;
 }
 
-/** Fila de pago en la agenda de Calendario: concepto, importe y etiqueta de tipo "Pago". */
-export function CalendarPaymentRow({ task }: CalendarPaymentRowProps) {
+/** Fila de pago en la agenda de Calendario: concepto, importe y etiqueta de tipo "Pago". Tachado si ya está hecho/pagado. */
+export function CalendarPaymentRow({ title, amountLabel, done }: CalendarPaymentRowProps) {
   return (
-    <li className="gp-item gp-type--payment">
+    <li className={cn("gp-item", "gp-type--payment", done && "gp-item--done")}>
       <div className="gp-item__body">
-        <div className="gp-item__title">{task.title}</div>
+        <div className="gp-item__title">{title}</div>
         <div className="gp-item__meta">
-          <span className="gp-num">{formatCurrency(task.amount ?? 0)}</span>
+          <span className="gp-num">{amountLabel}</span>
         </div>
       </div>
       <div className="gp-item__trail">

@@ -1,7 +1,13 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { tasksRepository } from "./tasks-repository";
 import type { Category } from "@/types/category";
 import type { Task as DbTask } from "@/types/task";
+
+// `apiFetch` adjunta el token de sesión vía Supabase; en los tests no hay sesión real ni env vars
+// de Supabase, así que se mockea y se reenvía directo al `fetch` global stubbeado en cada test.
+vi.mock("../supabase-browser", () => ({
+  apiFetch: (url: string, init?: RequestInit) => fetch(url, init),
+}));
 
 const CATEGORIES: Category[] = [{ id: "c1", user_id: "u1", nombre: "Hogar", tipo: "gasto", icono: "home", created_at: "2026-01-01" }];
 
@@ -40,10 +46,6 @@ function mockFetch(handlers: { get?: (url: string) => Response; patch?: (url: st
     throw new Error(`Llamada inesperada: ${method} ${url}`);
   });
 }
-
-beforeEach(() => {
-  process.env.NEXT_PUBLIC_DEFAULT_USER_ID = "u1";
-});
 
 describe("tasksRepository — mapeo DB ↔ UI", () => {
   it("listTasks resuelve prioridad, estado, categoría e importe", async () => {
@@ -98,7 +100,7 @@ describe("tasksRepository — posponer", () => {
 });
 
 describe("tasksRepository — crear tarea", () => {
-  it("envía user_id, prioridad en español y marca es_pago cuando hay importe", async () => {
+  it("manda prioridad en español y marca es_pago cuando hay importe (el user_id lo decide el servidor por el token)", async () => {
     const fetchMock = mockFetch({
       post: (_url, body) => jsonResponse(dbTask({ titulo: (body as { titulo: string }).titulo, costo_previsto: 50, es_pago: true })),
     });
@@ -110,6 +112,7 @@ describe("tasksRepository — crear tarea", () => {
 
     const [, init] = fetchMock.mock.calls[0];
     const sentBody = JSON.parse((init as RequestInit).body as string);
-    expect(sentBody).toMatchObject({ user_id: "u1", prioridad: "alta", es_pago: true, costo_previsto: 50 });
+    expect(sentBody).toMatchObject({ prioridad: "alta", es_pago: true, costo_previsto: 50 });
+    expect(sentBody.user_id).toBeUndefined();
   });
 });

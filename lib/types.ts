@@ -61,4 +61,6 @@ export interface Movement {
   date: string; // ISO yyyy-mm-dd
   note?: string;
   category?: CategoryRef;
+  /** El usuario eligió mostrar este movimiento también en Calendario. */
+  showInCalendar: boolean;
 }

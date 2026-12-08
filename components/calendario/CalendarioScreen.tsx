@@ -11,10 +11,11 @@ import { IconButton } from "@/components/ui/IconButton";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { SegmentedButton } from "@/components/ui/SegmentedButton";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { groupTasksByDate } from "@/lib/calendario/calendar-items";
+import { groupCalendarItemsByDate, movementsToCalendarItems, tasksToCalendarItems } from "@/lib/calendario/calendar-items";
 import { formatMonthYear, getToday, parseISODate, toISODate } from "@/lib/format";
+import { financeRepository } from "@/lib/repositories/finance-repository";
 import { tasksRepository } from "@/lib/repositories/tasks-repository";
-import type { Task } from "@/lib/types";
+import type { Movement, Task } from "@/lib/types";
 import { CalendarMonth } from "./CalendarMonth";
 import { DayAgenda } from "./DayAgenda";
 import { UpcomingDaysList } from "./UpcomingDaysList";
@@ -30,6 +31,7 @@ type CalendarView = "mes" | "semana" | "agenda";
 
 export function CalendarioScreen() {
   const [tasks, setTasks] = useState<Task[] | null>(null);
+  const [movements, setMovements] = useState<Movement[] | null>(null);
   const [error, setError] = useState(false);
   const [visibleMonth, setVisibleMonth] = useState(() => new Date(TODAY.getFullYear(), TODAY.getMonth(), 1));
   const [selectedDate, setSelectedDate] = useState(() => toISODate(TODAY));
@@ -38,9 +40,14 @@ export function CalendarioScreen() {
   const load = useCallback(async () => {
     setError(false);
     setTasks(null);
+    setMovements(null);
     try {
-      const data = await tasksRepository.listTasks();
-      setTasks(data);
+      const [taskData, movementData] = await Promise.all([
+        tasksRepository.listTasks(),
+        financeRepository.listCalendarMovements(),
+      ]);
+      setTasks(taskData);
+      setMovements(movementData);
     } catch {
       setError(true);
     }
@@ -51,16 +58,22 @@ export function CalendarioScreen() {
     load();
   }, [load]);
 
-  const itemsByDate = useMemo(() => groupTasksByDate(tasks ?? []), [tasks]);
+  const loaded = tasks !== null && movements !== null;
+
+  const calendarItems = useMemo(
+    () => [...tasksToCalendarItems(tasks ?? []), ...movementsToCalendarItems(movements ?? [], toISODate(TODAY))],
+    [tasks, movements],
+  );
+  const itemsByDate = useMemo(() => groupCalendarItemsByDate(calendarItems), [calendarItems]);
   const selectedDayItems = itemsByDate.get(selectedDate) ?? [];
 
   const upcomingItems = useMemo(() => {
-    if (!tasks) return [];
-    return tasks
-      .filter((task) => task.dueDate && task.dueDate > selectedDate)
-      .sort((a, b) => (a.dueDate as string).localeCompare(b.dueDate as string))
+    if (!loaded) return [];
+    return calendarItems
+      .filter((item) => item.date > selectedDate)
+      .sort((a, b) => a.date.localeCompare(b.date))
       .slice(0, 4);
-  }, [tasks, selectedDate]);
+  }, [loaded, calendarItems, selectedDate]);
 
   function handleSelectDate(iso: string) {
     setSelectedDate(iso);
@@ -97,9 +110,9 @@ export function CalendarioScreen() {
 
       {error && <ErrorState onRetry={load} />}
 
-      {!error && tasks === null && <Skeleton variant="card" count={1} />}
+      {!error && !loaded && <Skeleton variant="card" count={1} />}
 
-      {!error && tasks !== null && (
+      {!error && loaded && (
         <div className="gp-cols gp-cols--wide">
           <div style={{ display: "grid", gap: "var(--space-3)", alignContent: "start" }}>
             <div className="gp-toolbar">

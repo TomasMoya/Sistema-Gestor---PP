@@ -14,15 +14,16 @@ export interface Transaction {
   descripcion: string | null;
   limite: number | null;
   eliminado: boolean;
+  en_calendario: boolean;
   created_at: string;
 }
 
 export type TransactionInsert = Pick<Transaction, "user_id" | "tipo" | "monto"> &
-  Partial<Pick<Transaction, "category_id" | "task_id" | "currency" | "fecha" | "descripcion" | "limite">>;
+  Partial<Pick<Transaction, "category_id" | "task_id" | "currency" | "fecha" | "descripcion" | "limite" | "en_calendario">>;
 
 export type TransactionUpdate = Partial<
   Pick<
     Transaction,
-    "category_id" | "task_id" | "tipo" | "monto" | "currency" | "fecha" | "descripcion" | "limite" | "eliminado"
+    "category_id" | "task_id" | "tipo" | "monto" | "currency" | "fecha" | "descripcion" | "limite" | "eliminado" | "en_calendario"
   >
 >;

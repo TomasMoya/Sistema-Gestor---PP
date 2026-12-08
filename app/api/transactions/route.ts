@@ -1,21 +1,31 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseServerClient } from "@/lib/supabase-server";
+import { getAuthenticatedUser, getSupabaseServerClient } from "@/lib/supabase-server";
 import type { TransactionInsert } from "@/types/transaction";
 
 export async function GET(request: NextRequest) {
+  const user = await getAuthenticatedUser(request);
+  if (!user) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
+
   const supabase = getSupabaseServerClient();
   const params = request.nextUrl.searchParams;
   const categoryId = params.get("category_id");
   const tipo = params.get("tipo");
   const desde = params.get("desde");
   const hasta = params.get("hasta");
+  const enCalendario = params.get("en_calendario");
 
-  let query = supabase.from("transactions").select("*").eq("eliminado", false).order("fecha", { ascending: false });
+  let query = supabase
+    .from("transactions")
+    .select("*")
+    .eq("user_id", user.id)
+    .eq("eliminado", false)
+    .order("fecha", { ascending: false });
 
   if (categoryId) query = query.eq("category_id", categoryId);
   if (tipo) query = query.eq("tipo", tipo);
   if (desde) query = query.gte("fecha", desde);
   if (hasta) query = query.lte("fecha", hasta);
+  if (enCalendario) query = query.eq("en_calendario", enCalendario === "true");
 
   const { data, error } = await query;
 
@@ -27,11 +37,14 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const user = await getAuthenticatedUser(request);
+  if (!user) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
+
   const supabase = getSupabaseServerClient();
   const body = await request.json();
 
-  if (!body.user_id || !body.tipo || body.monto === undefined) {
-    return NextResponse.json({ error: "user_id, tipo y monto son obligatorios" }, { status: 400 });
+  if (!body.tipo || body.monto === undefined) {
+    return NextResponse.json({ error: "tipo y monto son obligatorios" }, { status: 400 });
   }
 
   if (!["ingreso", "gasto"].includes(body.tipo)) {
@@ -39,7 +52,7 @@ export async function POST(request: NextRequest) {
   }
 
   const nuevaTransaccion: TransactionInsert = {
-    user_id: body.user_id,
+    user_id: user.id,
     tipo: body.tipo,
     monto: body.monto,
     currency: body.currency ?? undefined,
@@ -48,6 +61,7 @@ export async function POST(request: NextRequest) {
     fecha: body.fecha ?? undefined,
     descripcion: body.descripcion ?? null,
     limite: body.limite ?? null,
+    en_calendario: body.en_calendario ?? false,
   };
 
   const { data, error } = await supabase.from("transactions").insert(nuevaTransaccion).select().single();

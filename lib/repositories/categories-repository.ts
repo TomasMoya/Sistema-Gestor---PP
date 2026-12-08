@@ -1,14 +1,10 @@
+import { apiFetch } from "../supabase-browser";
 import type { CategoryRef } from "../types";
 import type { Category, TipoCategoria } from "@/types/category";
 
 /** Solo hay 4 tokens de color de categoría en el sistema de diseño (§tokens.css): se ciclan por índice. */
 const CATEGORY_COLOR_VARS = ["var(--cat-home)", "var(--cat-leisure)", "var(--cat-food)", "var(--cat-transport)"];
 const DEFAULT_CATEGORY_ICON = "label";
-function defaultUserId(): string {
-  const userId = process.env.NEXT_PUBLIC_DEFAULT_USER_ID;
-  if (!userId) throw new Error("Falta NEXT_PUBLIC_DEFAULT_USER_ID en el entorno");
-  return userId;
-}
 
 export interface CreateCategoryInput {
   nombre: string;
@@ -27,15 +23,15 @@ export interface CategoriesRepository {
 
 export const categoriesRepository: CategoriesRepository = {
   async listCategories() {
-    const res = await fetch("/api/categories");
+    const res = await apiFetch("/api/categories");
     if (!res.ok) throw new Error("No se pudieron cargar las categorías");
     return res.json();
   },
   async createCategory(input) {
-    const res = await fetch("/api/categories", {
+    const res = await apiFetch("/api/categories", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user_id: defaultUserId(), ...categoryInputToDbFields(input) }),
+      body: JSON.stringify(categoryInputToDbFields(input)),
     });
     if (!res.ok) throw new Error("No se pudo guardar la categoría");
     return res.json();

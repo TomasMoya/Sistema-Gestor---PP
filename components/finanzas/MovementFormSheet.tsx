@@ -17,6 +17,7 @@ export interface MovementFormInput {
   category?: string;
   date: string;
   note?: string;
+  showInCalendar?: boolean;
 }
 
 interface MovementFormSheetProps {
@@ -37,6 +38,7 @@ export function MovementFormSheet({ categories, initial, onClose, onSubmit, onCr
   const [category, setCategory] = useState(initial?.category ?? "");
   const [date, setDate] = useState(initial?.date ?? defaultDate);
   const [note, setNote] = useState(initial?.note ?? "");
+  const [showInCalendar, setShowInCalendar] = useState(initial?.showInCalendar ?? false);
   const [addingCategory, setAddingCategory] = useState(false);
 
   async function handleCreateCategory(input: CreateCategoryInput) {
@@ -56,6 +58,7 @@ export function MovementFormSheet({ categories, initial, onClose, onSubmit, onCr
       category: type === "gasto" && category ? category : undefined,
       date,
       note: note.trim() || undefined,
+      showInCalendar,
     });
   }
 
@@ -151,9 +154,32 @@ export function MovementFormSheet({ categories, initial, onClose, onSubmit, onCr
             </Field>
           </div>
         )}
-        <Field label="Fecha" htmlFor="movement-date">
-          <input id="movement-date" type="date" lang="es-ES" className="gp-field__control" value={date} onChange={(event) => setDate(event.target.value)} />
-        </Field>
+        <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: "var(--space-3)" }}>
+          <Field label="Fecha" htmlFor="movement-date">
+            <input
+              id="movement-date"
+              type="date"
+              lang="es-ES"
+              className="gp-field__control gp-date--full-click"
+              value={date}
+              onChange={(event) => setDate(event.target.value)}
+            />
+          </Field>
+          <Field label="Calendario" htmlFor="movement-calendar-toggle">
+            <button
+              id="movement-calendar-toggle"
+              type="button"
+              className="gp-field__control"
+              aria-pressed={showInCalendar}
+              aria-label={showInCalendar ? "Quitar del calendario" : "Guardar en el calendario"}
+              style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "var(--touch-target)", justifySelf: "center" }}
+              onClick={() => setShowInCalendar((value) => !value)}
+            >
+              <Icon name="calendar_month" filled={showInCalendar} />
+            </button>
+          </Field>
+        </div>
+        {showInCalendar && <p className="gp-field__hint">El registro se guardará en el calendario</p>}
         <Field label="Nota (opcional)" htmlFor="movement-note">
           <input id="movement-note" className="gp-field__control" value={note} onChange={(event) => setNote(event.target.value)} />
         </Field>

@@ -200,3 +200,78 @@
   .gp-cal__chip.is-more { background: transparent; color: var(--ink-muted); }
   .gp-cal__legend { margin: 0; padding: var(--space-3); }
 }
+
+/* ---------- Acceso / Bienvenida ---------- */
+.gp-auth { container-type: inline-size; height: 100%; overflow: auto; background: var(--surface); }
+.gp-auth__wrap { min-height: 100%; display: grid; }
+.gp-auth__brand { display: none; }
+.gp-auth__main { padding: var(--space-6) var(--space-5) var(--space-6); display: grid; align-content: start; gap: var(--space-6); }
+.gp-auth__form { display: grid; gap: var(--space-4); }
+.gp-auth__panel { display: grid; gap: var(--space-6); }
+.gp-auth__intro { display: grid; gap: var(--space-5); }
+
+.gp-logo { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); }
+.gp-logo__mark { width: 36px; height: 36px; border-radius: var(--radius-md); background: var(--primary); color: var(--on-primary); display: grid; place-items: center; font: 700 15px/1 var(--font-sans); letter-spacing: -.02em; }
+.gp-logo__name { font: 600 22px/1 var(--font-display); letter-spacing: -.01em; }
+
+.gp-auth__title { margin: 0; font: 600 30px/36px var(--font-display); letter-spacing: -.01em; text-wrap: balance; }
+.gp-auth__title--wide { display: none; }
+.gp-auth__lead { margin: var(--space-2) 0 0; font: 400 16px/24px var(--font-sans); color: var(--ink-muted); }
+
+.gp-btn--lg { min-height: 48px; font-size: 15px; }
+.gp-btn--block { width: 100%; }
+.gp-btn img { width: 20px; height: 20px; display: block; }
+/* el consumidor aporta el logo oficial de Apple en --apple (SVG monocromo); hereda el color del texto */
+.gp-btn .brand-apple { width: 20px; height: 20px; background: currentColor; -webkit-mask: var(--apple) center / contain no-repeat; mask: var(--apple) center / contain no-repeat; }
+.gp-btn .brand-google { width: 20px; height: 20px; display: inline-flex; }
+.gp-btn .brand-google svg { width: 100%; height: 100%; display: block; }
+.gp-oauth { display: grid; gap: var(--space-3); }
+
+.gp-divider { display: flex; align-items: center; gap: var(--space-3); font: 500 13px/18px var(--font-sans); color: var(--ink-muted); }
+.gp-divider::before, .gp-divider::after { content: ""; flex: 1; height: 1px; background: var(--outline); }
+
+/* .gp-field y .gp-field__label ya existen para los campos cortos de Tareas/Finanzas (extra.css);
+   acá se anidan bajo .gp-auth para no pisarlos — ver nota en HANDOFF-BIENVENIDA.md. */
+.gp-auth .gp-field { display: grid; gap: 6px; }
+.gp-auth .gp-field__label { font: 600 14px/20px var(--font-sans); color: var(--ink); }
+.gp-field__top { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); }
+.gp-field__box { display: flex; align-items: center; gap: var(--space-2); height: 52px; padding: 0 var(--space-2) 0 var(--space-4); border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: inset 0 0 0 1px var(--outline-strong); color: var(--ink-muted); }
+.gp-field__box:focus-within { box-shadow: inset 0 0 0 2px var(--primary); }
+.gp-field__box input { flex: 1; min-width: 0; height: 100%; border: 0; background: transparent; outline: 0; font: 400 16px/24px var(--font-sans); color: var(--ink); }
+.gp-field__box input::placeholder { color: var(--ink-muted); opacity: .85; }
+.gp-field__box .gp-ico { font-size: 20px; }
+.gp-field__hint { font: 400 13px/18px var(--font-sans); color: var(--ink-muted); }
+.gp-field.is-error .gp-field__box { box-shadow: inset 0 0 0 2px var(--danger); }
+.gp-field__error { display: flex; align-items: center; gap: 6px; font: 500 13px/18px var(--font-sans); color: var(--danger); }
+.gp-field__error .gp-ico { font-size: 18px; }
+.gp-link { font: 600 14px/20px var(--font-sans); color: var(--primary); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+.gp-auth__signup { display: grid; gap: var(--space-2); justify-items: stretch; padding-top: var(--space-2); }
+.gp-auth__signup p { margin: 0; text-align: center; font: 400 14px/20px var(--font-sans); color: var(--ink-muted); }
+.gp-auth__legal { margin: 0; font: 400 12px/18px var(--font-sans); color: var(--ink-muted); text-align: center; }
+.gp-auth__legal a { color: var(--ink); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+/* panel de marca (solo escritorio) */
+.gp-auth__brand { background: var(--primary-soft); color: var(--on-primary-soft); position: relative; overflow: hidden; }
+.gp-auth__brand-inner { position: relative; z-index: 1; display: grid; align-content: space-between; height: 100%; padding: var(--space-8) 56px 48px; box-sizing: border-box; }
+.gp-auth__brand .gp-logo { color: var(--on-primary-soft); }
+.gp-auth__brand h1 { margin: 0; font: 600 48px/54px var(--font-display); letter-spacing: -.02em; max-width: 520px; text-wrap: balance; }
+.gp-auth__brand .lead { margin: var(--space-4) 0 0; font: 400 18px/28px var(--font-sans); max-width: 460px; }
+.gp-feats { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); max-width: 460px; }
+.gp-feats li { display: flex; gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--ink); }
+.gp-feats .gp-ico { width: 40px; height: 40px; border-radius: var(--radius-md); display: grid; place-items: center; background: var(--primary-soft); color: var(--on-primary-soft); }
+.gp-feats b { display: block; font: 600 15px/20px var(--font-sans); }
+.gp-feats span.t { font: 400 13px/18px var(--font-sans); color: var(--ink-muted); }
+.gp-auth__pills { position: absolute; right: 56px; top: 44px; width: 200px; display: grid; gap: 10px; }
+.gp-auth__pills i { display: block; height: 10px; border-radius: var(--radius-full); background: var(--surface-raised); position: relative; overflow: hidden; }
+.gp-auth__pills i::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--w); border-radius: inherit; background: var(--c); }
+
+@container (min-width: 840px) {
+  .gp-auth__wrap { grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); }
+  .gp-auth__brand { display: block; }
+  .gp-auth__main { align-content: center; justify-items: center; padding: var(--space-8); }
+  .gp-auth__panel { width: 100%; max-width: 400px; display: grid; gap: var(--space-6); }
+  .gp-auth__intro .gp-logo, .gp-auth__intro .gp-auth__lead { display: none; }
+  .gp-auth__title--compact { display: none; }
+  .gp-auth__title--wide { display: block; }
+}

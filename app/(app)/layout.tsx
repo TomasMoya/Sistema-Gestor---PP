@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { AuthGuard } from "@/components/auth/AuthGuard";
 import { AppShell } from "@/components/ui/AppShell";
 
 // La navegación resalta el destino activo con `usePathname()`, que depende de la ruta en
@@ -8,5 +9,9 @@ import { AppShell } from "@/components/ui/AppShell";
 export const instant = false;
 
 export default function AppGroupLayout({ children }: { children: ReactNode }) {
-  return <AppShell>{children}</AppShell>;
+  return (
+    <AuthGuard>
+      <AppShell>{children}</AppShell>
+    </AuthGuard>
+  );
 }

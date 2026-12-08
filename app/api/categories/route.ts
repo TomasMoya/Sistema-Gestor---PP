@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseServerClient } from "@/lib/supabase-server";
+import { getAuthenticatedUser, getSupabaseServerClient } from "@/lib/supabase-server";
 import type { CategoryInsert } from "@/types/category";
 
 export async function GET(request: NextRequest) {
+  const user = await getAuthenticatedUser(request);
+  if (!user) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
+
   const supabase = getSupabaseServerClient();
   const tipo = request.nextUrl.searchParams.get("tipo");
 
-  let query = supabase.from("categories").select("*").order("nombre", { ascending: true });
+  let query = supabase.from("categories").select("*").eq("user_id", user.id).order("nombre", { ascending: true });
   if (tipo) query = query.eq("tipo", tipo);
 
   const { data, error } = await query;
@@ -19,15 +22,18 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const user = await getAuthenticatedUser(request);
+  if (!user) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
+
   const supabase = getSupabaseServerClient();
   const body = await request.json();
 
-  if (!body.user_id || !body.nombre || !body.tipo) {
-    return NextResponse.json({ error: "user_id, nombre y tipo son obligatorios" }, { status: 400 });
+  if (!body.nombre || !body.tipo) {
+    return NextResponse.json({ error: "nombre y tipo son obligatorios" }, { status: 400 });
   }
 
   const nuevaCategoria: CategoryInsert = {
-    user_id: body.user_id,
+    user_id: user.id,
     nombre: body.nombre,
     tipo: body.tipo,
     icono: body.icono ?? null,

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { LogoutButton } from "./LogoutButton";
 import { NavigationBar, NavigationRail } from "./Navigation";
 import { ThemeToggle } from "./ThemeToggle";
 
@@ -9,7 +10,10 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="gp-screen__frame">
         <NavigationRail />
         <main className="gp-screen__main">{children}</main>
-        <ThemeToggle className="gp-screen__theme-toggle" />
+        <div className="gp-screen__float-stack">
+          <LogoutButton />
+          <ThemeToggle />
+        </div>
       </div>
       <NavigationBar />
     </div>

@@ -1,12 +1,20 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseServerClient } from "@/lib/supabase-server";
+import { getAuthenticatedUser, getSupabaseServerClient } from "@/lib/supabase-server";
 import type { TaskInsert } from "@/types/task";
 
 export async function GET(request: NextRequest) {
+  const user = await getAuthenticatedUser(request);
+  if (!user) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
+
   const supabase = getSupabaseServerClient();
   const categoryId = request.nextUrl.searchParams.get("category_id");
 
-  let query = supabase.from("tasks").select("*").eq("eliminado", false).order("fecha_vencimiento", { ascending: true });
+  let query = supabase
+    .from("tasks")
+    .select("*")
+    .eq("user_id", user.id)
+    .eq("eliminado", false)
+    .order("fecha_vencimiento", { ascending: true });
 
   if (categoryId) {
     query = query.eq("category_id", categoryId);
@@ -22,15 +30,18 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  const user = await getAuthenticatedUser(request);
+  if (!user) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
+
   const supabase = getSupabaseServerClient();
   const body = await request.json();
 
-  if (!body.user_id || !body.titulo) {
-    return NextResponse.json({ error: "user_id y titulo son obligatorios" }, { status: 400 });
+  if (!body.titulo) {
+    return NextResponse.json({ error: "titulo es obligatorio" }, { status: 400 });
   }
 
   const nuevaTarea: TaskInsert = {
-    user_id: body.user_id,
+    user_id: user.id,
     titulo: body.titulo,
     category_id: body.category_id ?? null,
     nota: body.nota ?? null,

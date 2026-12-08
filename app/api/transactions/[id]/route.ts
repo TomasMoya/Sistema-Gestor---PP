@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getSupabaseServerClient } from "@/lib/supabase-server";
+import { getAuthenticatedUser, getSupabaseServerClient } from "@/lib/supabase-server";
 import type { TransactionUpdate } from "@/types/transaction";
 
-export async function GET(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const user = await getAuthenticatedUser(request);
+  if (!user) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
+
   const { id } = await params;
   const supabase = getSupabaseServerClient();
 
-  const { data, error } = await supabase.from("transactions").select("*").eq("id", id).single();
+  const { data, error } = await supabase.from("transactions").select("*").eq("id", id).eq("user_id", user.id).single();
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 404 });
@@ -16,6 +19,9 @@ export async function GET(_request: NextRequest, { params }: { params: Promise<{
 }
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const user = await getAuthenticatedUser(request);
+  if (!user) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
+
   const { id } = await params;
   const supabase = getSupabaseServerClient();
   const body = await request.json();
@@ -30,6 +36,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     "descripcion",
     "limite",
     "eliminado",
+    "en_calendario",
   ] as const;
 
   const update: TransactionUpdate = {};
@@ -45,21 +52,31 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     return NextResponse.json({ error: "No se envió ningún campo para actualizar" }, { status: 400 });
   }
 
-  const { data, error } = await supabase.from("transactions").update(update).eq("id", id).select().single();
+  const { data, error } = await supabase
+    .from("transactions")
+    .update(update)
+    .eq("id", id)
+    .eq("user_id", user.id)
+    .select()
+    .single();
 
   if (error) {
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    const status = error.code === "PGRST116" ? 404 : 500;
+    return NextResponse.json({ error: error.message }, { status });
   }
 
   return NextResponse.json(data);
 }
 
 /** Borrado lógico: marca `eliminado` en vez de borrar la fila. */
-export async function DELETE(_request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function DELETE(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+  const user = await getAuthenticatedUser(request);
+  if (!user) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
+
   const { id } = await params;
   const supabase = getSupabaseServerClient();
 
-  const { error } = await supabase.from("transactions").update({ eliminado: true }).eq("id", id);
+  const { error } = await supabase.from("transactions").update({ eliminado: true }).eq("id", id).eq("user_id", user.id);
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });

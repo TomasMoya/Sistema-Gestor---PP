@@ -1,4 +1,5 @@
 import { addDays, toISODate } from "../format";
+import { apiFetch } from "../supabase-browser";
 import { fetchCategoryMap } from "./categories-repository";
 import type { CategoryRef, Priority, Task } from "../types";
 import type { Task as DbTask } from "@/types/task";
@@ -32,12 +33,6 @@ export interface TasksRepository {
 
 const PRIORITY_TO_DB: Record<Priority, DbTask["prioridad"]> = { high: "alta", medium: "media", low: "baja" };
 const PRIORITY_FROM_DB: Record<DbTask["prioridad"], Priority> = { alta: "high", media: "medium", baja: "low" };
-
-function defaultUserId(): string {
-  const userId = process.env.NEXT_PUBLIC_DEFAULT_USER_ID;
-  if (!userId) throw new Error("Falta NEXT_PUBLIC_DEFAULT_USER_ID en el entorno");
-  return userId;
-}
 
 function toTask(row: DbTask, categoryMap: CategoryMap): Task {
   return {
@@ -73,14 +68,14 @@ function taskInputToDbFields(input: CreateTaskInput) {
 
 export const tasksRepository: TasksRepository = {
   async listTasks() {
-    const [res, categoryMap] = await Promise.all([fetch("/api/tasks"), fetchCategoryMap()]);
+    const [res, categoryMap] = await Promise.all([apiFetch("/api/tasks"), fetchCategoryMap()]);
     if (!res.ok) throw new Error("No se pudieron cargar las tareas");
     const rows: DbTask[] = await res.json();
     return rows.map((row) => toTask(row, categoryMap));
   },
 
   async getTask(id) {
-    const res = await fetch(`/api/tasks/${id}`);
+    const res = await apiFetch(`/api/tasks/${id}`);
     if (res.status === 404) return null;
     if (!res.ok) throw new Error("No se pudo cargar la tarea");
     const row: DbTask = await res.json();
@@ -89,7 +84,7 @@ export const tasksRepository: TasksRepository = {
   },
 
   async setTaskDone(id, done) {
-    const res = await fetch(`/api/tasks/${id}`, {
+    const res = await apiFetch(`/api/tasks/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ estado: done ? "hecho" : "pendiente" }),
@@ -98,12 +93,12 @@ export const tasksRepository: TasksRepository = {
   },
 
   async postpone(id, days) {
-    const current = await fetch(`/api/tasks/${id}`);
+    const current = await apiFetch(`/api/tasks/${id}`);
     if (!current.ok) throw new Error("No se pudo cargar la tarea");
     const row: DbTask = await current.json();
     const fecha_vencimiento = row.fecha_vencimiento ? addDays(row.fecha_vencimiento, days) : toISODate(new Date());
 
-    const res = await fetch(`/api/tasks/${id}`, {
+    const res = await apiFetch(`/api/tasks/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ fecha_vencimiento }),
@@ -112,7 +107,7 @@ export const tasksRepository: TasksRepository = {
   },
 
   async setDueDate(id, dueDate) {
-    const res = await fetch(`/api/tasks/${id}`, {
+    const res = await apiFetch(`/api/tasks/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ fecha_vencimiento: dueDate ?? null }),
@@ -121,16 +116,16 @@ export const tasksRepository: TasksRepository = {
   },
 
   async createTask(input) {
-    const res = await fetch("/api/tasks", {
+    const res = await apiFetch("/api/tasks", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user_id: defaultUserId(), ...taskInputToDbFields(input) }),
+      body: JSON.stringify(taskInputToDbFields(input)),
     });
     return parseTaskResponse(res);
   },
 
   async updateTask(id, input) {
-    const res = await fetch(`/api/tasks/${id}`, {
+    const res = await apiFetch(`/api/tasks/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(taskInputToDbFields(input)),
@@ -139,12 +134,12 @@ export const tasksRepository: TasksRepository = {
   },
 
   async deleteTask(id) {
-    const res = await fetch(`/api/tasks/${id}`, { method: "DELETE" });
+    const res = await apiFetch(`/api/tasks/${id}`, { method: "DELETE" });
     if (!res.ok) throw new Error("No se pudo eliminar la tarea");
   },
 
   async restoreTask(id) {
-    const res = await fetch(`/api/tasks/${id}`, {
+    const res = await apiFetch(`/api/tasks/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ eliminado: false }),

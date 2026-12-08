@@ -3,9 +3,8 @@
 import { useMemo, useRef } from "react";
 import { cn } from "@/lib/cn";
 import { getMonthGridDays } from "@/lib/calendario/calendar-grid";
-import { itemType } from "@/lib/calendario/calendar-items";
+import type { CalendarItem } from "@/lib/calendario/calendar-items";
 import { formatMonthYear, toISODate } from "@/lib/format";
-import type { Task } from "@/lib/types";
 
 const WEEKDAY_HEADERS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 const WEEKDAY_NAMES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
@@ -15,7 +14,7 @@ interface CalendarMonthProps {
   monthDate: Date;
   selectedDate: string;
   today: Date;
-  itemsByDate: Map<string, Task[]>;
+  itemsByDate: Map<string, CalendarItem[]>;
   onSelectDate: (iso: string) => void;
 }
 
@@ -74,12 +73,12 @@ export function CalendarMonth({ monthDate, selectedDate, today, itemsByDate, onS
               <span className="gp-cal__num">{day.getDate()}</span>
               <span className="gp-cal__dots" aria-hidden="true">
                 {dotItems.map((item) => (
-                  <span key={item.id} className={cn("gp-cal__dot", `gp-type--${itemType(item)}`)} />
+                  <span key={item.id} className={cn("gp-cal__dot", `gp-type--${item.type}`)} />
                 ))}
               </span>
               <span className="gp-cal__chips" aria-hidden="true">
                 {chipItems.map((item) => (
-                  <span key={item.id} className={cn("gp-cal__chip", `gp-type--${itemType(item)}`)}>
+                  <span key={item.id} className={cn("gp-cal__chip", `gp-type--${item.type}`, item.done && "is-done")}>
                     <span>{item.title}</span>
                   </span>
                 ))}

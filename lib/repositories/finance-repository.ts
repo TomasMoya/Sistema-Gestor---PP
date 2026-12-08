@@ -1,6 +1,7 @@
 import { convertTotal, monthKeyToDate, toISODate } from "../format";
+import { apiFetch } from "../supabase-browser";
 import { fetchCategoryMap } from "./categories-repository";
-import type { FinanceData, Movement } from "../types";
+import type { CategoryRef, FinanceData, Movement } from "../types";
 import type { Coins } from "../coins/coin";
 import type { Task as DbTask } from "@/types/task";
 import type { Transaction as DbTransaction } from "@/types/transaction";
@@ -16,6 +17,8 @@ export interface CreateMovementInput {
   category?: string;
   date: string;
   note?: string;
+  /** Si se marca, el movimiento también aparece en Calendario (además de en Finanzas). */
+  showInCalendar?: boolean;
 }
 
 /**
@@ -30,15 +33,11 @@ export interface FinanceRepository {
   createMovement(input: CreateMovementInput): Promise<void>;
   /** Gastos individuales del mes (vista "Ver detalle"), no agrupados por categoría. */
   listMovements(month: string): Promise<Movement[]>;
+  /** Todos los movimientos marcados "mostrar en Calendario" (sin filtrar por mes ni tipo). */
+  listCalendarMovements(): Promise<Movement[]>;
   updateMovement(id: string, input: CreateMovementInput): Promise<void>;
   deleteMovement(id: string): Promise<void>;
   restoreMovement(id: string): Promise<void>;
-}
-
-function defaultUserId(): string {
-  const userId = process.env.NEXT_PUBLIC_DEFAULT_USER_ID;
-  if (!userId) throw new Error("Falta NEXT_PUBLIC_DEFAULT_USER_ID en el entorno");
-  return userId;
 }
 
 function monthRange(month: string): { desde: string; hasta: string } {
@@ -55,6 +54,19 @@ function movementInputToDbFields(input: CreateMovementInput) {
     category_id: input.category ?? null,
     fecha: input.date,
     descripcion: input.note ?? null,
+    en_calendario: input.showInCalendar ?? false,
+  };
+}
+
+function toMovement(row: DbTransaction, categoryMap: Map<string, CategoryRef & { colorVar: string }>): Movement {
+  return {
+    id: row.id,
+    amount: Math.round(row.monto * 100),
+    currency: row.currency,
+    date: row.fecha,
+    note: row.descripcion ?? undefined,
+    category: row.category_id ? categoryMap.get(row.category_id) : undefined,
+    showInCalendar: row.en_calendario,
   };
 }
 
@@ -63,8 +75,8 @@ export const financeRepository: FinanceRepository = {
     const { desde, hasta } = monthRange(month);
 
     const [transactionsRes, tasksRes, categoryMap] = await Promise.all([
-      fetch(`/api/transactions?desde=${desde}&hasta=${hasta}`),
-      fetch("/api/tasks"),
+      apiFetch(`/api/transactions?desde=${desde}&hasta=${hasta}`),
+      apiFetch("/api/tasks"),
       fetchCategoryMap(),
     ]);
     if (!transactionsRes.ok) throw new Error("No se pudieron cargar los movimientos");
@@ -127,10 +139,10 @@ export const financeRepository: FinanceRepository = {
   },
 
   async createMovement(input) {
-    const res = await fetch("/api/transactions", {
+    const res = await apiFetch("/api/transactions", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ user_id: defaultUserId(), ...movementInputToDbFields(input) }),
+      body: JSON.stringify(movementInputToDbFields(input)),
     });
     if (!res.ok) throw new Error("No se pudo guardar el movimiento");
   },
@@ -138,23 +150,26 @@ export const financeRepository: FinanceRepository = {
   async listMovements(month) {
     const { desde, hasta } = monthRange(month);
     const [res, categoryMap] = await Promise.all([
-      fetch(`/api/transactions?tipo=gasto&desde=${desde}&hasta=${hasta}`),
+      apiFetch(`/api/transactions?tipo=gasto&desde=${desde}&hasta=${hasta}`),
       fetchCategoryMap(),
     ]);
     if (!res.ok) throw new Error("No se pudieron cargar los movimientos");
     const rows: DbTransaction[] = await res.json();
-    return rows.map((row) => ({
-      id: row.id,
-      amount: Math.round(row.monto * 100),
-      currency: row.currency,
-      date: row.fecha,
-      note: row.descripcion ?? undefined,
-      category: row.category_id ? categoryMap.get(row.category_id) : undefined,
-    }));
+    return rows.map((row) => toMovement(row, categoryMap));
+  },
+
+  async listCalendarMovements() {
+    const [res, categoryMap] = await Promise.all([
+      apiFetch("/api/transactions?en_calendario=true"),
+      fetchCategoryMap(),
+    ]);
+    if (!res.ok) throw new Error("No se pudieron cargar los movimientos del calendario");
+    const rows: DbTransaction[] = await res.json();
+    return rows.map((row) => toMovement(row, categoryMap));
   },
 
   async updateMovement(id, input) {
-    const res = await fetch(`/api/transactions/${id}`, {
+    const res = await apiFetch(`/api/transactions/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(movementInputToDbFields(input)),
@@ -163,12 +178,12 @@ export const financeRepository: FinanceRepository = {
   },
 
   async deleteMovement(id) {
-    const res = await fetch(`/api/transactions/${id}`, { method: "DELETE" });
+    const res = await apiFetch(`/api/transactions/${id}`, { method: "DELETE" });
     if (!res.ok) throw new Error("No se pudo eliminar el movimiento");
   },
 
   async restoreMovement(id) {
-    const res = await fetch(`/api/transactions/${id}`, {
+    const res = await apiFetch(`/api/transactions/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ eliminado: false }),
