@@ -1,7 +1,7 @@
 import { formatCurrency } from "../format";
-import type { Movement, Task } from "../types";
+import type { CalendarEventEntry, Movement, Task } from "../types";
 
-export type CalendarItemType = "task" | "payment";
+export type CalendarItemType = "task" | "payment" | "event";
 
 interface CalendarItemBase {
   id: string;
@@ -18,11 +18,13 @@ interface CalendarItemBase {
  */
 export type CalendarItem =
   | (CalendarItemBase & { type: "task"; task: Task })
-  | (CalendarItemBase & { type: "payment"; amountLabel: string });
+  | (CalendarItemBase & { type: "payment"; amountLabel: string })
+  | (CalendarItemBase & { type: "event"; description?: string });
 
 export const CALENDAR_TYPE_LABEL: Record<CalendarItemType, string> = {
   task: "Tarea",
   payment: "Pago",
+  event: "Evento",
 };
 
 /** Tareas con fecha de vencimiento → ítems de calendario (pago si `es_pago`, tarea si no). */
@@ -58,6 +60,18 @@ export function movementsToCalendarItems(movements: Movement[], todayIso: string
     title: movement.note || movement.category?.name || "Gasto",
     done: movement.date <= todayIso,
     amountLabel: formatCurrency(movement.amount, movement.currency),
+  }));
+}
+
+/** Eventos propios del calendario → ítems de tipo evento. Se tachan cuando su fecha ya pasó. */
+export function eventsToCalendarItems(events: CalendarEventEntry[], todayIso: string): CalendarItem[] {
+  return events.map((event) => ({
+    id: event.id,
+    date: event.date,
+    type: "event",
+    title: event.title,
+    done: event.date < todayIso,
+    description: event.description,
   }));
 }
 

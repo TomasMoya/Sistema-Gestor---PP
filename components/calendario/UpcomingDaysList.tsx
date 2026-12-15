@@ -10,6 +10,7 @@ interface UpcomingDaysListProps {
 
 function metaFor(item: CalendarItem, today: Date): string {
   if (item.type === "payment") return item.amountLabel;
+  if (item.type === "event") return item.description ?? formatRelativeSoon(item.date, today) ?? "";
   const relative = item.task.dueDate ? formatRelativeSoon(item.task.dueDate, today) : null;
   return [relative, item.task.category?.name].filter(Boolean).join(" · ");
 }

@@ -28,17 +28,30 @@ interface MovementFormSheetProps {
   onSubmit: (input: MovementFormInput) => void;
   onCreateCategory: (input: CreateCategoryInput) => Promise<Category>;
   defaultDate: string;
+  /** Al crear (sin `initial`), arranca el selector de moneda en esta (p. ej. la moneda base del perfil). Si no se pasa, "EUR". */
+  defaultCurrency?: Coins;
+  /** Al crear, arranca con "Guardar en calendario" activado (p. ej. si se abre desde Calendario). */
+  defaultShowInCalendar?: boolean;
 }
 
 /** Hoja (móvil) / diálogo (escritorio) para crear o editar un ingreso o gasto. */
-export function MovementFormSheet({ categories, initial, onClose, onSubmit, onCreateCategory, defaultDate }: MovementFormSheetProps) {
+export function MovementFormSheet({
+  categories,
+  initial,
+  onClose,
+  onSubmit,
+  onCreateCategory,
+  defaultDate,
+  defaultCurrency = "EUR",
+  defaultShowInCalendar = false,
+}: MovementFormSheetProps) {
   const [type, setType] = useState<"ingreso" | "gasto">(initial?.type ?? "gasto");
   const [amount, setAmount] = useState(initial ? (initial.amount / 100).toString().replace(".", ",") : "");
-  const [currency, setCurrency] = useState<Coins>(initial?.currency ?? "EUR");
+  const [currency, setCurrency] = useState<Coins>(initial?.currency ?? defaultCurrency);
   const [category, setCategory] = useState(initial?.category ?? "");
   const [date, setDate] = useState(initial?.date ?? defaultDate);
   const [note, setNote] = useState(initial?.note ?? "");
-  const [showInCalendar, setShowInCalendar] = useState(initial?.showInCalendar ?? false);
+  const [showInCalendar, setShowInCalendar] = useState(initial?.showInCalendar ?? defaultShowInCalendar);
   const [addingCategory, setAddingCategory] = useState(false);
 
   async function handleCreateCategory(input: CreateCategoryInput) {

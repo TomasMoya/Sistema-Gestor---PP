@@ -25,3 +25,17 @@ export function getMonthGridDays(monthDate: Date): Date[] {
   }
   return days;
 }
+
+/** Los 7 días (lunes a domingo) de la semana que contiene `date`. */
+export function getWeekDays(date: Date): Date[] {
+  const start = new Date(date);
+  start.setDate(start.getDate() - mondayFirstWeekday(date));
+
+  const days: Date[] = [];
+  for (let i = 0; i < 7; i += 1) {
+    const day = new Date(start);
+    day.setDate(start.getDate() + i);
+    days.push(day);
+  }
+  return days;
+}

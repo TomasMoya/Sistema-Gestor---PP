@@ -11,13 +11,29 @@ import { IconButton } from "@/components/ui/IconButton";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { SegmentedButton } from "@/components/ui/SegmentedButton";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { groupCalendarItemsByDate, movementsToCalendarItems, tasksToCalendarItems } from "@/lib/calendario/calendar-items";
-import { formatMonthYear, getToday, parseISODate, toISODate } from "@/lib/format";
+import { Snackbar } from "@/components/ui/Snackbar";
+import { MovementFormSheet, type MovementFormInput } from "@/components/finanzas/MovementFormSheet";
+import { TaskFormSheet, type TaskFormInput } from "@/components/tareas/TaskFormSheet";
+import {
+  eventsToCalendarItems,
+  groupCalendarItemsByDate,
+  movementsToCalendarItems,
+  tasksToCalendarItems,
+} from "@/lib/calendario/calendar-items";
+import { addDays, formatMonthYear, formatWeekRange, getToday, parseISODate, toISODate } from "@/lib/format";
+import { getWeekDays } from "@/lib/calendario/calendar-grid";
+import { calendarEventsRepository, type CreateCalendarEventInput } from "@/lib/repositories/calendar-events-repository";
+import { categoriesRepository, type CreateCategoryInput } from "@/lib/repositories/categories-repository";
 import { financeRepository } from "@/lib/repositories/finance-repository";
 import { tasksRepository } from "@/lib/repositories/tasks-repository";
-import type { Movement, Task } from "@/lib/types";
+import { useBaseCurrency } from "@/lib/hooks/useBaseCurrency";
+import type { CalendarEventEntry, Movement, Task } from "@/lib/types";
+import type { Category } from "@/types/category";
 import { CalendarMonth } from "./CalendarMonth";
+import { CalendarWeek } from "./CalendarWeek";
+import { CreateChooserSheet, type CreateKind } from "./CreateChooserSheet";
 import { DayAgenda } from "./DayAgenda";
+import { EventFormSheet } from "./EventFormSheet";
 import { UpcomingDaysList } from "./UpcomingDaysList";
 
 const TODAY = getToday();
@@ -28,26 +44,38 @@ const VIEW_OPTIONS = [
 ];
 
 type CalendarView = "mes" | "semana" | "agenda";
+/** Flujo del "+": primero el selector, después el formulario elegido (nunca dos hojas a la vez). */
+type CreateStep = "closed" | "chooser" | CreateKind;
+type SnackbarState = { message: string; actionLabel?: string; onAction?: () => void };
 
 export function CalendarioScreen() {
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [movements, setMovements] = useState<Movement[] | null>(null);
+  const [events, setEvents] = useState<CalendarEventEntry[] | null>(null);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [createStep, setCreateStep] = useState<CreateStep>("closed");
+  const [editingEvent, setEditingEvent] = useState<CalendarEventEntry | null>(null);
+  const [snackbar, setSnackbar] = useState<SnackbarState | null>(null);
   const [error, setError] = useState(false);
   const [visibleMonth, setVisibleMonth] = useState(() => new Date(TODAY.getFullYear(), TODAY.getMonth(), 1));
   const [selectedDate, setSelectedDate] = useState(() => toISODate(TODAY));
+  const { currency: baseCurrency } = useBaseCurrency();
   const [view, setView] = useState<CalendarView>("mes");
 
   const load = useCallback(async () => {
     setError(false);
     setTasks(null);
     setMovements(null);
+    setEvents(null);
     try {
-      const [taskData, movementData] = await Promise.all([
+      const [taskData, movementData, eventData] = await Promise.all([
         tasksRepository.listTasks(),
         financeRepository.listCalendarMovements(),
+        calendarEventsRepository.listEvents(),
       ]);
       setTasks(taskData);
       setMovements(movementData);
+      setEvents(eventData);
     } catch {
       setError(true);
     }
@@ -58,11 +86,19 @@ export function CalendarioScreen() {
     load();
   }, [load]);
 
-  const loaded = tasks !== null && movements !== null;
+  useEffect(() => {
+    categoriesRepository.listCategories().then(setCategories);
+  }, []);
+
+  const loaded = tasks !== null && movements !== null && events !== null;
 
   const calendarItems = useMemo(
-    () => [...tasksToCalendarItems(tasks ?? []), ...movementsToCalendarItems(movements ?? [], toISODate(TODAY))],
-    [tasks, movements],
+    () => [
+      ...tasksToCalendarItems(tasks ?? []),
+      ...movementsToCalendarItems(movements ?? [], toISODate(TODAY)),
+      ...eventsToCalendarItems(events ?? [], toISODate(TODAY)),
+    ],
+    [tasks, movements, events],
   );
   const itemsByDate = useMemo(() => groupCalendarItemsByDate(calendarItems), [calendarItems]);
   const selectedDayItems = itemsByDate.get(selectedDate) ?? [];
@@ -90,20 +126,102 @@ export function CalendarioScreen() {
     setVisibleMonth((month) => new Date(month.getFullYear(), month.getMonth() + delta, 1));
   }
 
+  /** "Mes anterior/siguiente" en vista mes; en vista semana desplaza 7 días en vez de un mes. */
+  function shiftView(delta: number) {
+    if (view !== "semana") {
+      shiftVisibleMonth(delta);
+      return;
+    }
+    const nextDate = addDays(selectedDate, delta * 7);
+    setSelectedDate(nextDate);
+    const parsed = parseISODate(nextDate);
+    setVisibleMonth(new Date(parsed.getFullYear(), parsed.getMonth(), 1));
+  }
+
   const handleToggleTask = useCallback(async (id: string, done: boolean) => {
     setTasks((prev) => (prev ? prev.map((task) => (task.id === id ? { ...task, done } : task)) : prev));
     await tasksRepository.setTaskDone(id, done);
   }, []);
 
+  const closeCreate = useCallback(() => setCreateStep("closed"), []);
+  const closeSnackbar = useCallback(() => setSnackbar(null), []);
+
+  async function handleCreateTask(input: TaskFormInput) {
+    const created = await tasksRepository.createTask(input);
+    setTasks((prev) => (prev ? [...prev, created] : [created]));
+    setCreateStep("closed");
+    setSnackbar({ message: "Tarea añadida" });
+  }
+
+  async function handleCreateMovement(input: MovementFormInput) {
+    await financeRepository.createMovement(input);
+    setCreateStep("closed");
+    setSnackbar({ message: input.type === "ingreso" ? "Ingreso añadido" : "Gasto añadido" });
+    // `createMovement` no devuelve el movimiento: se recargan solo los que van al calendario.
+    if (input.showInCalendar) setMovements(await financeRepository.listCalendarMovements());
+  }
+
+  async function handleCreateEvent(input: CreateCalendarEventInput) {
+    const created = await calendarEventsRepository.createEvent(input);
+    setEvents((prev) => (prev ? [...prev, created] : [created]));
+    setCreateStep("closed");
+    setSnackbar({ message: "Evento añadido" });
+  }
+
+  function handleEditEvent(id: string) {
+    setEditingEvent(events?.find((event) => event.id === id) ?? null);
+  }
+
+  async function handleUpdateEvent(input: CreateCalendarEventInput) {
+    if (!editingEvent) return;
+    const updated = await calendarEventsRepository.updateEvent(editingEvent.id, input);
+    setEvents((prev) => (prev ? prev.map((event) => (event.id === updated.id ? updated : event)) : prev));
+    setEditingEvent(null);
+    setSnackbar({ message: "Evento actualizado" });
+  }
+
+  async function handleDeleteEvent(id: string) {
+    const removed = events?.find((event) => event.id === id);
+    if (!removed) return;
+    setEvents((prev) => (prev ? prev.filter((event) => event.id !== id) : prev));
+    await calendarEventsRepository.deleteEvent(id);
+    setSnackbar({
+      message: "Evento eliminado",
+      actionLabel: "Deshacer",
+      // Borrado lógico: deshacer vuelve a poner `eliminado = false` sobre la misma fila.
+      onAction: async () => {
+        const restored = await calendarEventsRepository.restoreEvent(id);
+        setEvents((prev) => (prev ? [...prev, restored] : [restored]));
+      },
+    });
+  }
+
+  async function handleCreateCategory(input: CreateCategoryInput) {
+    const created = await categoriesRepository.createCategory(input);
+    setCategories((prev) => [...prev, created]);
+    return created;
+  }
+
   return (
     <>
-      <AppBar overline="Calendario" title={formatMonthYear(visibleMonth)}>
+      <AppBar
+        overline="Calendario"
+        title={view === "semana" ? formatWeekRange(getWeekDays(parseISODate(selectedDate))) : formatMonthYear(visibleMonth)}
+      >
         <Button variant="text" onClick={goToday}>
           Hoy
         </Button>
-        <IconButton icon="chevron_left" ariaLabel="Mes anterior" onClick={() => shiftVisibleMonth(-1)} />
-        <IconButton icon="chevron_right" ariaLabel="Mes siguiente" onClick={() => shiftVisibleMonth(1)} />
-        <Button variant="filled" icon="add" className="gp-desk-only" style={{ marginLeft: 8 }}>
+        <IconButton
+          icon="chevron_left"
+          ariaLabel={view === "semana" ? "Semana anterior" : "Mes anterior"}
+          onClick={() => shiftView(-1)}
+        />
+        <IconButton
+          icon="chevron_right"
+          ariaLabel={view === "semana" ? "Semana siguiente" : "Mes siguiente"}
+          onClick={() => shiftView(1)}
+        />
+        <Button variant="filled" icon="add" className="gp-desk-only" style={{ marginLeft: 8 }} onClick={() => setCreateStep("chooser")}>
           Nuevo evento
         </Button>
       </AppBar>
@@ -124,15 +242,35 @@ export function CalendarioScreen() {
               />
             </div>
 
-            {view === "mes" ? (
+            {view === "mes" && (
               <CalendarMonth
                 monthDate={visibleMonth}
                 selectedDate={selectedDate}
                 today={TODAY}
                 itemsByDate={itemsByDate}
                 onSelectDate={handleSelectDate}
+                onCreateOnDate={(iso) => {
+                  handleSelectDate(iso);
+                  setCreateStep("chooser");
+                }}
               />
-            ) : (
+            )}
+
+            {view === "semana" && (
+              <CalendarWeek
+                weekDate={parseISODate(selectedDate)}
+                selectedDate={selectedDate}
+                today={TODAY}
+                itemsByDate={itemsByDate}
+                onSelectDate={handleSelectDate}
+                onCreateOnDate={(iso) => {
+                  handleSelectDate(iso);
+                  setCreateStep("chooser");
+                }}
+              />
+            )}
+
+            {view === "agenda" && (
               <div className="gp-empty">
                 <span className="gp-empty__icon">
                   <Icon name="calendar_month" size="lg" />
@@ -143,7 +281,14 @@ export function CalendarioScreen() {
           </div>
 
           <div style={{ display: "grid", gap: "var(--space-6)", alignContent: "start" }}>
-            <DayAgenda selectedDate={selectedDate} items={selectedDayItems} today={TODAY} onToggleTask={handleToggleTask} />
+            <DayAgenda
+              selectedDate={selectedDate}
+              items={selectedDayItems}
+              today={TODAY}
+              onToggleTask={handleToggleTask}
+              onEditEvent={handleEditEvent}
+              onDeleteEvent={handleDeleteEvent}
+            />
 
             <section className="gp-section gp-next" aria-label="Próximos días">
               <SectionHeader title="Próximos días" actionLabel="Ver agenda" onAction={() => setView("agenda")} />
@@ -157,7 +302,52 @@ export function CalendarioScreen() {
         </div>
       )}
 
-      <Fab icon="add" label="Evento" className="gp-screen__fab" />
+      <Fab icon="add" ariaLabel="Nuevo evento" className="gp-screen__fab" onClick={() => setCreateStep("chooser")} />
+
+      {createStep === "chooser" && <CreateChooserSheet onClose={closeCreate} onChoose={setCreateStep} />}
+
+      {createStep === "task" && (
+        <TaskFormSheet
+          categories={categories}
+          defaultDate={selectedDate}
+          onClose={closeCreate}
+          onSubmit={handleCreateTask}
+          onCreateCategory={handleCreateCategory}
+        />
+      )}
+
+      {createStep === "movement" && (
+        <MovementFormSheet
+          categories={categories}
+          defaultDate={selectedDate}
+          defaultCurrency={baseCurrency}
+          defaultShowInCalendar
+          onClose={closeCreate}
+          onSubmit={handleCreateMovement}
+          onCreateCategory={handleCreateCategory}
+        />
+      )}
+
+      {createStep === "event" && <EventFormSheet defaultDate={selectedDate} onClose={closeCreate} onSubmit={handleCreateEvent} />}
+
+      {editingEvent && (
+        <EventFormSheet
+          initial={editingEvent}
+          defaultDate={editingEvent.date}
+          onClose={() => setEditingEvent(null)}
+          onSubmit={handleUpdateEvent}
+        />
+      )}
+
+      {snackbar && (
+        <Snackbar
+          key={snackbar.message}
+          message={snackbar.message}
+          actionLabel={snackbar.actionLabel}
+          onAction={snackbar.onAction}
+          onClose={closeSnackbar}
+        />
+      )}
     </>
   );
 }

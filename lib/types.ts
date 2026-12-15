@@ -64,3 +64,40 @@ export interface Movement {
   /** El usuario eligió mostrar este movimiento también en Calendario. */
   showInCalendar: boolean;
 }
+
+/** Evento propio del calendario (fila de `calendar_events` con tipo "evento"). */
+export interface CalendarEventEntry {
+  id: string;
+  title: string;
+  description?: string;
+  date: string; // ISO yyyy-mm-dd
+}
+
+export type GoalIcon =
+  | "directions_car"
+  | "cottage"
+  | "flight"
+  | "school"
+  | "health_and_safety"
+  | "laptop_mac"
+  | "savings";
+
+/** Un depósito a una meta (en los datos, una transacción de gasto vinculada a la meta). */
+export interface GoalDeposit {
+  id: string;
+  date: string; // ISO yyyy-mm-dd
+  amount: number; // céntimos
+}
+
+export interface SavingsGoal {
+  id: string;
+  name: string;
+  icon: GoalIcon;
+  targetAmount: number; // céntimos
+  savedAmount: number; // céntimos
+  currency: Coins;
+  targetMonth?: string; // yyyy-mm
+  achievedAt?: string; // ISO
+  /** Solo viene del detalle de una meta; en la lista no se pide (evita N+1). */
+  deposits?: GoalDeposit[];
+}

@@ -16,10 +16,12 @@ interface CalendarMonthProps {
   today: Date;
   itemsByDate: Map<string, CalendarItem[]>;
   onSelectDate: (iso: string) => void;
+  /** Doble clic sobre un día: abrir el flujo de creación para esa fecha. */
+  onCreateOnDate?: (iso: string) => void;
 }
 
 /** Cuadrícula mensual (lunes a domingo, siempre semanas completas): puntos por tipo en móvil, títulos en escritorio. */
-export function CalendarMonth({ monthDate, selectedDate, today, itemsByDate, onSelectDate }: CalendarMonthProps) {
+export function CalendarMonth({ monthDate, selectedDate, today, itemsByDate, onSelectDate, onCreateOnDate }: CalendarMonthProps) {
   const days = useMemo(() => getMonthGridDays(monthDate), [monthDate]);
   const todayIso = toISODate(today);
   const gridRef = useRef<HTMLDivElement>(null);
@@ -68,6 +70,7 @@ export function CalendarMonth({ monthDate, selectedDate, today, itemsByDate, onS
               aria-current={isToday ? "date" : undefined}
               tabIndex={isSelected ? 0 : -1}
               onClick={() => onSelectDate(iso)}
+              onDoubleClick={() => onCreateOnDate?.(iso)}
               onKeyDown={(event) => handleKeyDown(event, index)}
             >
               <span className="gp-cal__num">{day.getDate()}</span>

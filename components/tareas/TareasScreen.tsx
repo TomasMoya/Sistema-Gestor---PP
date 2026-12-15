@@ -303,7 +303,7 @@ export function TareasScreen() {
         </aside>
       </div>
 
-      {pendingExists && <Fab icon="add" label="Tarea" className="gp-screen__fab" onClick={() => setFormTarget("create")} />}
+      {pendingExists && <Fab icon="add" ariaLabel="Nueva tarea" className="gp-screen__fab" onClick={() => setFormTarget("create")} />}
 
       {formTarget !== "closed" && (
         <TaskFormSheet

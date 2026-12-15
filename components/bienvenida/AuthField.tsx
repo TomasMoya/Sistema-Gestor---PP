@@ -5,7 +5,7 @@ import { Icon } from "@/components/ui/Icon";
 interface AuthFieldProps extends InputHTMLAttributes<HTMLInputElement> {
   id: string;
   label: string;
-  icon: string;
+  icon?: string;
   error?: string;
   topRight?: ReactNode;
   trailing?: ReactNode;
@@ -33,7 +33,7 @@ export const AuthField = forwardRef<HTMLInputElement, AuthFieldProps>(function A
         </label>
       )}
       <div className="gp-field__box">
-        <Icon name={icon} />
+        {icon && <Icon name={icon} />}
         <input ref={ref} id={id} aria-invalid={!!error} aria-describedby={errorId} {...rest} />
         {trailing}
       </div>

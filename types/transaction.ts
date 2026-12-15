@@ -15,15 +15,29 @@ export interface Transaction {
   limite: number | null;
   eliminado: boolean;
   en_calendario: boolean;
+  /** No nula cuando esta transacción es un depósito a una meta de ahorro. */
+  savings_goal_id: string | null;
   created_at: string;
 }
 
 export type TransactionInsert = Pick<Transaction, "user_id" | "tipo" | "monto"> &
-  Partial<Pick<Transaction, "category_id" | "task_id" | "currency" | "fecha" | "descripcion" | "limite" | "en_calendario">>;
+  Partial<
+    Pick<Transaction, "category_id" | "task_id" | "currency" | "fecha" | "descripcion" | "limite" | "en_calendario" | "savings_goal_id">
+  >;
 
 export type TransactionUpdate = Partial<
   Pick<
     Transaction,
-    "category_id" | "task_id" | "tipo" | "monto" | "currency" | "fecha" | "descripcion" | "limite" | "eliminado" | "en_calendario"
+    | "category_id"
+    | "task_id"
+    | "tipo"
+    | "monto"
+    | "currency"
+    | "fecha"
+    | "descripcion"
+    | "limite"
+    | "eliminado"
+    | "en_calendario"
+    | "savings_goal_id"
   >
 >;

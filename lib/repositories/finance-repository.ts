@@ -6,9 +6,6 @@ import type { Coins } from "../coins/coin";
 import type { Task as DbTask } from "@/types/task";
 import type { Transaction as DbTransaction } from "@/types/transaction";
 
-/** Moneda en la que se muestran los totales (resumen y gasto por categoría) hasta que haya un selector en la UI. */
-export const DISPLAY_CURRENCY: Coins = "EUR";
-
 export interface CreateMovementInput {
   type: "ingreso" | "gasto";
   amount: number; // céntimos
@@ -28,7 +25,8 @@ export interface CreateMovementInput {
  * resumen ya oculta la barra de presupuesto cuando vale 0).
  */
 export interface FinanceRepository {
-  getMonthData(month: string): Promise<FinanceData>;
+  /** `displayCurrency`: moneda base del usuario (ver `user_data.moneda`), en la que se convierten los totales. */
+  getMonthData(month: string, displayCurrency: Coins): Promise<FinanceData>;
   /** El mes del movimiento lo determina `input.date`, no hace falta pasarlo aparte. */
   createMovement(input: CreateMovementInput): Promise<void>;
   /** Gastos individuales del mes (vista "Ver detalle"), no agrupados por categoría. */
@@ -71,7 +69,7 @@ function toMovement(row: DbTransaction, categoryMap: Map<string, CategoryRef & {
 }
 
 export const financeRepository: FinanceRepository = {
-  async getMonthData(month) {
+  async getMonthData(month, displayCurrency) {
     const { desde, hasta } = monthRange(month);
 
     const [transactionsRes, tasksRes, categoryMap] = await Promise.all([
@@ -103,11 +101,11 @@ export const financeRepository: FinanceRepository = {
     }
 
     const [income, expenses, categoryAmounts] = await Promise.all([
-      convertTotal(incomeEntries, DISPLAY_CURRENCY),
-      convertTotal(expenseEntries, DISPLAY_CURRENCY),
+      convertTotal(incomeEntries, displayCurrency),
+      convertTotal(expenseEntries, displayCurrency),
       Promise.all(
         [...byCategory.entries()].map(
-          async ([categoryId, entries]) => [categoryId, await convertTotal(entries, DISPLAY_CURRENCY)] as const,
+          async ([categoryId, entries]) => [categoryId, await convertTotal(entries, displayCurrency)] as const,
         ),
       ),
     ]);

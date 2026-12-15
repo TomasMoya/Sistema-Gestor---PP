@@ -1,7 +1,7 @@
 import { cn } from "@/lib/cn";
 import { Icon } from "./Icon";
 
-export type TagVariant = "high" | "medium" | "low" | "soon" | "overdue" | "ok";
+export type TagVariant = "high" | "medium" | "low" | "soon" | "overdue" | "ok" | "achieved";
 
 interface TagProps {
   variant: TagVariant;

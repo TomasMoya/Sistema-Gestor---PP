@@ -34,6 +34,8 @@ interface TaskFormSheetProps {
   categories: Category[];
   /** Si se pasa, la hoja abre en modo edición precargada con estos valores. */
   initial?: TaskFormInput;
+  /** Fecha precargada al crear (p. ej. el día seleccionado en Calendario). Se ignora al editar. */
+  defaultDate?: string;
   onClose: () => void;
   onSubmit: (input: TaskFormInput) => void;
   onCreateCategory: (input: CreateCategoryInput) => Promise<Category>;
@@ -42,9 +44,9 @@ interface TaskFormSheetProps {
 const PRIORITIES: Priority[] = ["high", "medium", "low"];
 
 /** Hoja inferior (móvil) / diálogo (escritorio) para crear o editar una tarea. Prioridad Media por defecto. */
-export function TaskFormSheet({ categories, initial, onClose, onSubmit, onCreateCategory }: TaskFormSheetProps) {
+export function TaskFormSheet({ categories, initial, defaultDate, onClose, onSubmit, onCreateCategory }: TaskFormSheetProps) {
   const [title, setTitle] = useState(initial?.title ?? "");
-  const [dueDate, setDueDate] = useState(initial?.dueDate ?? "");
+  const [dueDate, setDueDate] = useState(initial ? (initial.dueDate ?? "") : (defaultDate ?? ""));
   const [priority, setPriority] = useState<Priority>(initial?.priority ?? "medium");
   const [category, setCategory] = useState(initial?.category ?? "");
   const [amount, setAmount] = useState(initial?.amount != null ? (initial.amount / 100).toString().replace(".", ",") : "");

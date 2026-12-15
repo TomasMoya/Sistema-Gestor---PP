@@ -26,7 +26,7 @@ describe("accesibilidad automatizada (axe)", () => {
           <FilterChip label="Todas" count={8} selected onClick={() => {}} />
           <FilterChip label="Alta" count={3} selected={false} onClick={() => {}} />
         </ChipGroup>
-        <SummaryCard available={116000} income={280000} expenses={164000} budget={200000} monthLabel="octubre" />
+        <SummaryCard available={116000} income={280000} expenses={164000} budget={200000} currency="EUR" monthLabel="octubre" />
       </div>,
     );
 

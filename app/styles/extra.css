@@ -187,6 +187,7 @@
   min-height: 40px;
 }
 .gp-menu button:hover { background: var(--surface-sunken); }
+.gp-menu button.is-danger { color: var(--danger); }
 
 /* ---------- Etiqueta de grupo (listas agrupadas por fecha) ---------- */
 .gp-group-label {
@@ -304,6 +305,57 @@ button.gp-field__control[aria-pressed="true"] { background: var(--primary-soft);
 /* ---------- Calendario: elemento ya hecho (el bundle solo cubre `.gp-item--done`) ---------- */
 .gp-cal__chip.is-done > span { text-decoration: line-through; color: var(--ink-muted); }
 
+/* ---------- Calendario: vista semana ----------
+   Mismo componente `.gp-cal` del mes; al haber solo 7 celdas (una fila) hay espacio para dar más
+   detalle por día, así que se fuerza el layout "con chips" del mes en escritorio a cualquier ancho. */
+.gp-cal--week { padding: 0; overflow: hidden; }
+.gp-cal--week .gp-cal__wk { padding: var(--space-3) 0; border-bottom: 1px solid var(--outline); text-align: left; }
+.gp-cal--week .gp-cal__wk span { padding-left: var(--space-3); }
+.gp-cal--week .gp-cal__grid { row-gap: 0; }
+.gp-cal--week .gp-cal__day {
+  min-height: 180px;
+  justify-items: stretch;
+  align-content: start;
+  padding: var(--space-2);
+  border-radius: 0;
+  border-right: 1px solid var(--outline);
+  text-align: left;
+}
+.gp-cal--week .gp-cal__day:nth-child(7n) { border-right: 0; }
+.gp-cal--week .gp-cal__day:nth-child(7n), .gp-cal--week .gp-cal__day:nth-child(7n-1) {
+  background: color-mix(in srgb, var(--surface-sunken) 45%, transparent);
+}
+.gp-cal--week .gp-cal__num-row { display: flex; align-items: baseline; gap: 6px; }
+.gp-cal--week .gp-cal__month-hint {
+  font: 600 11px/14px var(--font-sans);
+  letter-spacing: .02em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.gp-cal--week .gp-cal__dots { display: none; }
+.gp-cal--week .gp-cal__chips { display: grid; gap: 4px; margin-top: var(--space-1); }
+.gp-cal--week .gp-cal__chip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-width: 0;
+  padding: 3px 7px;
+  border-radius: 6px;
+  background: var(--surface-sunken);
+  font: 500 12px/16px var(--font-sans);
+  color: var(--ink);
+}
+.gp-cal--week .gp-cal__chip > span:first-child { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gp-cal--week .gp-cal__chip::before { content: ""; flex: none; width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--type); }
+.gp-cal--week .gp-cal__chip-amount { flex: none; font-variant-numeric: tabular-nums; color: var(--ink-muted); }
+.gp-cal--week .gp-cal__chip.is-more { background: transparent; color: var(--ink-muted); }
+.gp-cal--week .gp-cal__legend { margin: 0; padding: var(--space-3); }
+
+@container (min-width: 840px) {
+  .gp-cal--week .gp-cal__day { min-height: 260px; }
+}
+
 /* ---------- Aviso / banner (error general, etc.) ---------- */
 .gp-alert {
   display: flex;
@@ -317,3 +369,152 @@ button.gp-field__control[aria-pressed="true"] { background: var(--primary-soft);
 }
 .gp-alert .gp-ico { font-size: 20px; flex: none; }
 .gp-alert--success { background: var(--success-soft); color: var(--success); }
+
+/* Selector "¿Qué querés crear?" de Calendario: filas-botón con el ícono teñido del color de su tipo. */
+.gp-choice > li > button.gp-item { width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; }
+.gp-choice > li > button.gp-item:hover { background: var(--surface-sunken); }
+.gp-choice .gp-item__body { display: grid; }
+.gp-choice .gp-item__lead { background: color-mix(in srgb, var(--type) 16%, transparent); color: var(--type); }
+
+/* ---------- Completar perfil (registro de usuario, después del primer login) ---------- */
+/* "(opcional)" junto a una etiqueta: mismo peso/color que el resto del texto, nunca el 600 de la etiqueta. */
+.gp-field__optional { font-weight: 400; color: var(--ink-muted); }
+
+/* Select con ícono propio (`expand_more`), mismo patrón visual que `.gp-field__box` de AuthField. */
+.gp-select-field__box { position: relative; display: flex; align-items: center; }
+.gp-select-field__box select {
+  width: 100%;
+  height: 52px;
+  min-height: var(--touch-target);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  box-shadow: inset 0 0 0 1px var(--outline-strong);
+  color: var(--ink);
+  font: 400 16px/24px var(--font-sans);
+  padding: 0 44px 0 var(--space-4);
+  appearance: none;
+}
+.gp-select-field--compact .gp-select-field__box select { padding-right: 36px; }
+.gp-select-field__box select:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.gp-select-field--empty .gp-select-field__box select { color: var(--ink-muted); }
+.gp-select-field__chevron {
+  position: absolute;
+  right: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  pointer-events: none;
+  font-size: 24px;
+  color: var(--ink-muted);
+}
+.gp-select-field.is-error .gp-select-field__box select { box-shadow: inset 0 0 0 2px var(--danger); }
+
+.gp-perfil { container-type: inline-size; }
+.gp-perfil__shell { display: grid; gap: var(--space-6); max-width: var(--content-max); margin-inline: auto; padding: var(--space-6) var(--space-4); }
+.gp-perfil__card { display: grid; gap: var(--space-6); }
+.gp-perfil__header { display: grid; gap: var(--space-2); }
+.gp-perfil__overline { margin: 0; color: var(--ink-muted); }
+.gp-perfil__title { margin: 0; color: var(--ink); }
+.gp-perfil__subtitle { margin: 0; color: var(--ink-muted); }
+.gp-perfil__note { margin: 0; color: var(--ink-muted); }
+.gp-perfil__form { display: grid; gap: var(--space-5); }
+.gp-perfil__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.gp-perfil__phone { display: flex; gap: var(--space-2); align-items: flex-start; }
+.gp-perfil__phone .gp-select-field { width: 116px; flex: none; }
+.gp-perfil__phone .gp-field__box { flex: 1; min-width: 0; }
+.gp-perfil__actions { display: flex; flex-direction: column-reverse; gap: var(--space-2); padding-top: var(--space-2); }
+.gp-perfil__actions .gp-btn { width: 100%; }
+
+@container (min-width: 600px) {
+  .gp-perfil__shell { padding: var(--space-8) var(--space-6); gap: var(--space-8); }
+  .gp-perfil__card {
+    width: 100%;
+    max-width: 560px;
+    margin-inline: auto;
+    padding: var(--space-8);
+    background: var(--surface-raised);
+    box-shadow: var(--elevation-1), inset 0 0 0 1px var(--outline);
+    border-radius: var(--radius-lg);
+  }
+  .gp-perfil__title { font-size: 34px; line-height: 40px; }
+  .gp-perfil__row { gap: var(--space-4); }
+  .gp-perfil__phone .gp-select-field { width: 128px; }
+  .gp-perfil__actions {
+    flex-direction: row;
+    flex-wrap: wrap-reverse;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .gp-perfil__actions .gp-btn { width: auto; padding-inline: var(--space-8); }
+}
+
+/* ---------- Metas financieras ---------- */
+.gp-tag--achieved { background: var(--primary-soft); color: var(--on-primary-soft); }
+
+.gp-amount-prefix { font: 600 16px/24px var(--font-sans); color: var(--ink-muted); flex: none; }
+
+.gp-goal-icons__row { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.gp-goal-icons__btn {
+  height: 48px;
+  width: 100%;
+  border-radius: var(--radius-md);
+  border: 0;
+  box-shadow: inset 0 0 0 1px var(--outline-strong);
+  background: transparent;
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.gp-goal-icons__btn[aria-pressed="true"] { background: var(--primary-soft); color: var(--on-primary-soft); box-shadow: none; }
+@container (min-width: 600px) {
+  .gp-goal-icons__row { gap: var(--space-2); }
+}
+
+/* Fila de meta (lista): a diferencia de `.gp-item` normal, el cuerpo tiene 3 líneas (nombre+%,
+   fecha, barra) más el monto, así que crece en alto en vez de quedar en una sola fila centrada. */
+.gp-goal-row { align-items: flex-start; padding-block: var(--space-4); }
+.gp-goal-row .gp-item__body { display: grid; gap: 6px; }
+.gp-goal-row__top { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.gp-goal-row__pct { font: 600 14px/20px var(--font-sans); color: var(--ink-muted); flex: none; }
+.gp-goal-row__amounts { font: 400 13px/18px var(--font-sans); color: var(--ink-muted); }
+
+/* Barra de progreso "preview" (hoja Depositar): dos segmentos sobre una pista clara (la caja que
+   la contiene ya es `surface-sunken`, así que la pista de la barra pasa a `surface-raised`). */
+.gp-goalbar { height: 8px; border-radius: var(--radius-full); background: var(--surface-raised); overflow: hidden; display: flex; }
+.gp-goalbar__seg--current { background: var(--primary); }
+.gp-goalbar__seg--increase { background: var(--success); }
+.gp-goalbar__legend { display: flex; align-items: center; gap: 6px; margin-top: var(--space-2); font: 400 13px/18px var(--font-sans); color: var(--ink-muted); }
+.gp-goalbar__legend-dot { width: 8px; height: 8px; border-radius: var(--radius-full); flex: none; }
+.gp-goalbar__legend-dot--current { background: var(--primary); }
+.gp-goalbar__legend-dot--increase { background: var(--success); margin-left: var(--space-3); }
+
+/* Bloque de progreso del detalle (§2.2 punto 3 del handoff de metas). */
+.gp-goal-progress { display: grid; gap: var(--space-2); }
+.gp-goal-progress__row { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-1); }
+
+.gp-goal-achieved {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--primary-soft);
+  color: var(--on-primary-soft);
+  font: 500 14px/20px var(--font-sans);
+  margin: 0;
+}
+
+.gp-goal-empty-deposits {
+  padding: var(--space-6) var(--space-4);
+  border: 1px dashed var(--outline-strong);
+  border-radius: var(--radius-md);
+  text-align: center;
+  color: var(--ink-muted);
+  font: 400 14px/20px var(--font-sans);
+}
+
+/* Caja de previsualización de la hoja Depositar ("Así queda tu meta"). */
+.gp-goal-preview { display: grid; gap: var(--space-2); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface-sunken); }
+.gp-goal-preview__row { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2); }
+.gp-goal-preview__done { display: flex; align-items: center; gap: 6px; margin: 0; font: 500 13px/18px var(--font-sans); color: var(--success); }
+.gp-choice .gp-item__trail { color: var(--ink-muted); }

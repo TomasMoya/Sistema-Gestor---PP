@@ -2,6 +2,7 @@ import { diffInCalendarDays, formatWeekdayDay, parseISODate } from "@/lib/format
 import type { CalendarItem } from "@/lib/calendario/calendar-items";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { GroupedList } from "@/components/ui/GroupedList";
+import { CalendarEventRow } from "./CalendarEventRow";
 import { CalendarPaymentRow } from "./CalendarPaymentRow";
 import { CalendarTaskRow } from "./CalendarTaskRow";
 
@@ -10,6 +11,8 @@ interface DayAgendaProps {
   items: CalendarItem[];
   today: Date;
   onToggleTask: (id: string, done: boolean) => void;
+  onEditEvent: (id: string) => void;
+  onDeleteEvent: (id: string) => void;
 }
 
 /** "Hoy, martes 27" / "Mañana, miércoles 28" / "Jueves 29". */
@@ -21,10 +24,11 @@ function formatAgendaHeading(selectedDate: string, today: Date): string {
   return weekdayDay.charAt(0).toUpperCase() + weekdayDay.slice(1);
 }
 
-/** Agenda del día seleccionado: tareas y pagos de ese día, agrupados; oculta los grupos vacíos. */
-export function DayAgenda({ selectedDate, items, today, onToggleTask }: DayAgendaProps) {
+/** Agenda del día seleccionado: tareas, pagos y eventos de ese día, agrupados; oculta los grupos vacíos. */
+export function DayAgenda({ selectedDate, items, today, onToggleTask, onEditEvent, onDeleteEvent }: DayAgendaProps) {
   const tasks = items.filter((item) => item.type === "task");
   const payments = items.filter((item) => item.type === "payment");
+  const events = items.filter((item) => item.type === "event");
 
   return (
     <section className="gp-section" aria-label="Agenda del día">
@@ -59,6 +63,24 @@ export function DayAgenda({ selectedDate, items, today, onToggleTask }: DayAgend
           <GroupedList aria-label="Pagos">
             {payments.map((item) => (
               <CalendarPaymentRow key={item.id} title={item.title} amountLabel={item.amountLabel} done={item.done} />
+            ))}
+          </GroupedList>
+        </>
+      )}
+
+      {events.length > 0 && (
+        <>
+          <div className="gp-group-label">Eventos</div>
+          <GroupedList aria-label="Eventos">
+            {events.map((item) => (
+              <CalendarEventRow
+                key={item.id}
+                title={item.title}
+                description={item.description}
+                done={item.done}
+                onEdit={() => onEditEvent(item.id)}
+                onDelete={() => onDeleteEvent(item.id)}
+              />
             ))}
           </GroupedList>
         </>

@@ -9,7 +9,9 @@ vi.mock("../supabase-browser", () => ({
   apiFetch: (url: string, init?: RequestInit) => fetch(url, init),
 }));
 
-const CATEGORIES: Category[] = [{ id: "c1", user_id: "u1", nombre: "Hogar", tipo: "gasto", icono: "home", created_at: "2026-01-01" }];
+const CATEGORIES: Category[] = [
+  { id: "c1", user_id: "u1", nombre: "Hogar", tipo: "gasto", icono: "home", savings_goal_id: null, created_at: "2026-01-01" },
+];
 
 function dbTask(overrides: Partial<DbTask> = {}): DbTask {
   return {
@@ -39,7 +41,7 @@ function mockFetch(handlers: { get?: (url: string) => Response; patch?: (url: st
   return vi.fn((url: string, init?: RequestInit) => {
     const method = init?.method ?? "GET";
     const body = init?.body ? JSON.parse(init.body as string) : undefined;
-    if (url === "/api/categories") return Promise.resolve(jsonResponse(CATEGORIES));
+    if (url.startsWith("/api/categories")) return Promise.resolve(jsonResponse(CATEGORIES));
     if (method === "GET" && handlers.get) return Promise.resolve(handlers.get(url));
     if (method === "PATCH" && handlers.patch) return Promise.resolve(handlers.patch(url, body));
     if (method === "POST" && handlers.post) return Promise.resolve(handlers.post(url, body));

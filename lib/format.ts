@@ -101,6 +101,25 @@ export function formatMonthName(date: Date): string {
   return MONTHS_LONG[date.getMonth()];
 }
 
+/** "oct" — abreviatura de mes, para marcar días de otro mes en la vista semana del Calendario. */
+export function formatMonthShort(date: Date): string {
+  return MONTHS_SHORT[date.getMonth()];
+}
+
+/** "7 – 13 oct 2026" (o "30 nov – 6 dic 2026" si la semana cruza de mes) — cabecera de la vista semana. */
+export function formatWeekRange(days: Date[]): string {
+  const start = days[0];
+  const end = days[days.length - 1];
+  const sameMonth = start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear();
+  if (sameMonth) {
+    return `${start.getDate()} – ${end.getDate()} ${MONTHS_SHORT[start.getMonth()]} ${end.getFullYear()}`;
+  }
+  const sameYear = start.getFullYear() === end.getFullYear();
+  const startLabel = `${start.getDate()} ${MONTHS_SHORT[start.getMonth()]}${sameYear ? "" : ` ${start.getFullYear()}`}`;
+  const endLabel = `${end.getDate()} ${MONTHS_SHORT[end.getMonth()]} ${end.getFullYear()}`;
+  return `${startLabel} – ${endLabel}`;
+}
+
 /** "2026-10" -> primer día de ese mes, como fecha local. */
 export function monthKeyToDate(month: string): Date {
   const [year, m] = month.split("-").map(Number);

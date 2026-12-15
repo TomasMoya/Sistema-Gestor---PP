@@ -7,7 +7,10 @@ import { IconButton } from "./IconButton";
 
 export interface RowMenuItem {
   label: string;
-  icon: string;
+  /** Opcional: sin ícono el ítem queda solo con texto. */
+  icon?: string;
+  /** "danger": texto en rojo, para acciones destructivas. */
+  tone?: "danger";
   onSelect: () => void;
 }
 
@@ -63,13 +66,14 @@ export function RowMenu({ ariaLabel, items }: RowMenuProps) {
                 key={item.label}
                 type="button"
                 role="menuitem"
+                className={item.tone === "danger" ? "is-danger" : undefined}
                 onClick={(event) => {
                   event.stopPropagation();
                   item.onSelect();
                   setOpen(false);
                 }}
               >
-                <Icon name={item.icon} />
+                {item.icon && <Icon name={item.icon} />}
                 {item.label}
               </button>
             ))}
