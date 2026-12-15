@@ -17,6 +17,17 @@ Se reconoce el prefijo al inicio del mensaje de commit.
 
 ## Versiones publicadas
 
+### 0.7.0
+
+0.6.0 → 0.7.0 · Incremento menor · 1 commits · 2026-12-15
+
+**Nuevas funcionalidades**
+
+- `4b0e33e` feat: Adding groups
+
+---
+
+
 ### 0.6.0
 
 0.5.0 → 0.6.0 · Incremento menor · 1 commits · 2026-12-15
