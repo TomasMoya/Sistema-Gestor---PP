@@ -21,6 +21,7 @@ export function DepositFormSheet({ goal, onClose, onSubmit }: DepositFormSheetPr
   const remaining = Math.max(0, goal.targetAmount - goal.savedAmount);
   const [amountInput, setAmountInput] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
   const amountValue = parseFloat(amountInput.replace(",", "."));
   const amount = Number.isFinite(amountValue) && amountValue > 0 ? Math.round(amountValue * 100) : 0;
@@ -30,13 +31,19 @@ export function DepositFormSheet({ goal, onClose, onSubmit }: DepositFormSheetPr
   const newPct = Math.min(1, currentPct + increasePct);
   const completes = applied >= remaining && applied > 0;
 
-  function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (submitting) return;
     if (amount <= 0) {
       setError("Ingresa un monto mayor a 0.");
       return;
     }
-    onSubmit(amount);
+    setSubmitting(true);
+    try {
+      await onSubmit(amount);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -45,10 +52,10 @@ export function DepositFormSheet({ goal, onClose, onSubmit }: DepositFormSheetPr
       onClose={onClose}
       footer={
         <>
-          <Button variant="text" onClick={onClose}>
+          <Button variant="text" onClick={onClose} disabled={submitting}>
             Cancelar
           </Button>
-          <Button variant="filled" icon="check" type="submit" form="deposit-form">
+          <Button variant="filled" icon="check" type="submit" form="deposit-form" loading={submitting}>
             Depositar
           </Button>
         </>

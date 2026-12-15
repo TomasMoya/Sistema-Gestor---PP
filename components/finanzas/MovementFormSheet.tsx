@@ -53,6 +53,7 @@ export function MovementFormSheet({
   const [note, setNote] = useState(initial?.note ?? "");
   const [showInCalendar, setShowInCalendar] = useState(initial?.showInCalendar ?? defaultShowInCalendar);
   const [addingCategory, setAddingCategory] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   async function handleCreateCategory(input: CreateCategoryInput) {
     const created = await onCreateCategory(input);
@@ -60,19 +61,25 @@ export function MovementFormSheet({
     setAddingCategory(false);
   }
 
-  function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (submitting) return;
     const value = parseFloat(amount.replace(",", "."));
     if (!value || value <= 0) return;
-    onSubmit({
-      type,
-      amount: Math.round(value * 100),
-      currency,
-      category: type === "gasto" && category ? category : undefined,
-      date,
-      note: note.trim() || undefined,
-      showInCalendar,
-    });
+    setSubmitting(true);
+    try {
+      await onSubmit({
+        type,
+        amount: Math.round(value * 100),
+        currency,
+        category: type === "gasto" && category ? category : undefined,
+        date,
+        note: note.trim() || undefined,
+        showInCalendar,
+      });
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   if (addingCategory) {
@@ -85,10 +92,10 @@ export function MovementFormSheet({
       onClose={onClose}
       footer={
         <>
-          <Button variant="text" onClick={onClose}>
+          <Button variant="text" onClick={onClose} disabled={submitting}>
             Cancelar
           </Button>
-          <Button variant="filled" icon="check" type="submit" form="new-movement-form">
+          <Button variant="filled" icon="check" type="submit" form="new-movement-form" loading={submitting}>
             Guardar
           </Button>
         </>

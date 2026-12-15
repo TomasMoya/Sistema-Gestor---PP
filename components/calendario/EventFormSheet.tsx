@@ -19,11 +19,18 @@ export function EventFormSheet({ initial, defaultDate, onClose, onSubmit }: Even
   const [title, setTitle] = useState(initial?.title ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
   const [date, setDate] = useState(initial?.date ?? defaultDate);
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (submitting) return;
     if (!title.trim() || !date) return;
-    onSubmit({ title: title.trim(), description: description.trim() || undefined, date });
+    setSubmitting(true);
+    try {
+      await onSubmit({ title: title.trim(), description: description.trim() || undefined, date });
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -32,10 +39,10 @@ export function EventFormSheet({ initial, defaultDate, onClose, onSubmit }: Even
       onClose={onClose}
       footer={
         <>
-          <Button variant="text" onClick={onClose}>
+          <Button variant="text" onClick={onClose} disabled={submitting}>
             Cancelar
           </Button>
-          <Button variant="filled" icon="check" type="submit" form="new-event-form">
+          <Button variant="filled" icon="check" type="submit" form="new-event-form" loading={submitting}>
             Guardar
           </Button>
         </>

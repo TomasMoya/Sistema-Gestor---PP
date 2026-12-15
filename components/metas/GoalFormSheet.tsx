@@ -26,9 +26,11 @@ export function GoalFormSheet({ currency, onClose, onSubmit }: GoalFormSheetProp
   const [icon, setIcon] = useState<GoalIcon>("directions_car");
   const [nameError, setNameError] = useState<string | null>(null);
   const [targetError, setTargetError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (submitting) return;
     const targetValue = parseFloat(target.replace(",", "."));
     const hasNameError = name.trim().length === 0;
     const hasTargetError = !targetValue || targetValue <= 0;
@@ -40,14 +42,19 @@ export function GoalFormSheet({ currency, onClose, onSubmit }: GoalFormSheetProp
     const initialValue = parseFloat(initial.replace(",", "."));
     const initialAmount = initialValue > 0 ? Math.min(Math.round(initialValue * 100), targetAmount) : undefined;
 
-    onSubmit({
-      name: name.trim(),
-      icon,
-      currency,
-      targetAmount,
-      targetMonth: targetMonth || undefined,
-      initialAmount,
-    });
+    setSubmitting(true);
+    try {
+      await onSubmit({
+        name: name.trim(),
+        icon,
+        currency,
+        targetAmount,
+        targetMonth: targetMonth || undefined,
+        initialAmount,
+      });
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -56,10 +63,10 @@ export function GoalFormSheet({ currency, onClose, onSubmit }: GoalFormSheetProp
       onClose={onClose}
       footer={
         <>
-          <Button variant="text" onClick={onClose}>
+          <Button variant="text" onClick={onClose} disabled={submitting}>
             Cancelar
           </Button>
-          <Button variant="filled" icon="check" type="submit" form="new-goal-form">
+          <Button variant="filled" icon="check" type="submit" form="new-goal-form" loading={submitting}>
             Crear meta
           </Button>
         </>

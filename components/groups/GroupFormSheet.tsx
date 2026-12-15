@@ -14,11 +14,18 @@ interface GroupFormSheetProps {
 /** Crea un grupo de gestión (solo nombre). Invitar a otras personas es un flujo aparte, todavía no implementado. */
 export function GroupFormSheet({ onClose, onSubmit }: GroupFormSheetProps) {
   const [nombre, setNombre] = useState("");
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (submitting) return;
     if (!nombre.trim()) return;
-    onSubmit({ nombre: nombre.trim() });
+    setSubmitting(true);
+    try {
+      await onSubmit({ nombre: nombre.trim() });
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -27,10 +34,10 @@ export function GroupFormSheet({ onClose, onSubmit }: GroupFormSheetProps) {
       onClose={onClose}
       footer={
         <>
-          <Button variant="text" onClick={onClose}>
+          <Button variant="text" onClick={onClose} disabled={submitting}>
             Cancelar
           </Button>
-          <Button variant="filled" icon="check" type="submit" form="new-group-form">
+          <Button variant="filled" icon="check" type="submit" form="new-group-form" loading={submitting}>
             Crear
           </Button>
         </>

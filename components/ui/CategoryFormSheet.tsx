@@ -23,11 +23,18 @@ interface CategoryFormSheetProps {
 export function CategoryFormSheet({ onClose, onSubmit, showTipo = true }: CategoryFormSheetProps) {
   const [nombre, setNombre] = useState("");
   const [tipo, setTipo] = useState<TipoCategoria>("gasto");
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (submitting) return;
     if (!nombre.trim()) return;
-    onSubmit({ nombre: nombre.trim(), tipo });
+    setSubmitting(true);
+    try {
+      await onSubmit({ nombre: nombre.trim(), tipo });
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -36,10 +43,10 @@ export function CategoryFormSheet({ onClose, onSubmit, showTipo = true }: Catego
       onClose={onClose}
       footer={
         <>
-          <Button variant="text" onClick={onClose}>
+          <Button variant="text" onClick={onClose} disabled={submitting}>
             Cancelar
           </Button>
-          <Button variant="filled" icon="check" type="submit" form="new-category-form">
+          <Button variant="filled" icon="check" type="submit" form="new-category-form" loading={submitting}>
             Guardar
           </Button>
         </>

@@ -51,6 +51,7 @@ export function TaskFormSheet({ categories, initial, defaultDate, onClose, onSub
   const [category, setCategory] = useState(initial?.category ?? "");
   const [amount, setAmount] = useState(initial?.amount != null ? (initial.amount / 100).toString().replace(".", ",") : "");
   const [addingCategory, setAddingCategory] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   async function handleCreateCategory(input: CreateCategoryInput) {
     const created = await onCreateCategory(input);
@@ -58,16 +59,22 @@ export function TaskFormSheet({ categories, initial, defaultDate, onClose, onSub
     setAddingCategory(false);
   }
 
-  function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (submitting) return;
     if (!title.trim()) return;
-    onSubmit({
-      title: title.trim(),
-      dueDate: dueDate || undefined,
-      priority,
-      category: category || undefined,
-      amount: amount ? Math.round(parseFloat(amount.replace(",", ".")) * 100) : undefined,
-    });
+    setSubmitting(true);
+    try {
+      await onSubmit({
+        title: title.trim(),
+        dueDate: dueDate || undefined,
+        priority,
+        category: category || undefined,
+        amount: amount ? Math.round(parseFloat(amount.replace(",", ".")) * 100) : undefined,
+      });
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   if (addingCategory) {
@@ -80,10 +87,10 @@ export function TaskFormSheet({ categories, initial, defaultDate, onClose, onSub
       onClose={onClose}
       footer={
         <>
-          <Button variant="text" onClick={onClose}>
+          <Button variant="text" onClick={onClose} disabled={submitting}>
             Cancelar
           </Button>
-          <Button variant="filled" icon="check" type="submit" form="new-task-form">
+          <Button variant="filled" icon="check" type="submit" form="new-task-form" loading={submitting}>
             Guardar
           </Button>
         </>
