@@ -14,11 +14,13 @@ export interface Task {
   recordatorio: string | null;
   es_pago: boolean;
   eliminado: boolean;
+  /** No nulo cuando esta tarea está compartida con un grupo de gestión. */
+  group_id: string | null;
   created_at: string;
 }
 
 export type TaskInsert = Pick<Task, "user_id" | "titulo"> &
-  Partial<Pick<Task, "category_id" | "nota" | "fecha_vencimiento" | "costo_previsto" | "prioridad" | "estado" | "recordatorio" | "es_pago">>;
+  Partial<Pick<Task, "category_id" | "nota" | "fecha_vencimiento" | "costo_previsto" | "prioridad" | "estado" | "recordatorio" | "es_pago" | "group_id">>;
 
 export type TaskUpdate = Partial<
   Pick<

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedUser, getSupabaseServerClient } from "@/lib/supabase-server";
+import { getAuthenticatedUser, getSupabaseServerClient, getUserGroupIds, ownOrGroupFilter } from "@/lib/supabase-server";
 import type { CalendarEventUpdate } from "@/types/calendar-event";
 
 export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -8,6 +8,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   const { id } = await params;
   const supabase = getSupabaseServerClient();
+  const groupIds = await getUserGroupIds(supabase, user.id);
   const body = await request.json();
 
   const camposPermitidos = ["titulo", "descripcion", "fecha", "eliminado"] as const;
@@ -27,7 +28,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     .from("calendar_events")
     .update(update)
     .eq("id", id)
-    .eq("user_id", user.id)
+    .or(ownOrGroupFilter(user.id, groupIds))
     .select()
     .single();
 
@@ -46,8 +47,13 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
   const { id } = await params;
   const supabase = getSupabaseServerClient();
+  const groupIds = await getUserGroupIds(supabase, user.id);
 
-  const { error } = await supabase.from("calendar_events").update({ eliminado: true }).eq("id", id).eq("user_id", user.id);
+  const { error } = await supabase
+    .from("calendar_events")
+    .update({ eliminado: true })
+    .eq("id", id)
+    .or(ownOrGroupFilter(user.id, groupIds));
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });

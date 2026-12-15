@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useGroupContext } from "@/components/groups/GroupProvider";
 import { AppBar } from "@/components/ui/AppBar";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -49,6 +50,7 @@ type CreateStep = "closed" | "chooser" | CreateKind;
 type SnackbarState = { message: string; actionLabel?: string; onAction?: () => void };
 
 export function CalendarioScreen() {
+  const { activeGroupId } = useGroupContext();
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [movements, setMovements] = useState<Movement[] | null>(null);
   const [events, setEvents] = useState<CalendarEventEntry[] | null>(null);
@@ -82,13 +84,15 @@ export function CalendarioScreen() {
   }, []);
 
   useEffect(() => {
+    // `activeGroupId` fuerza la recarga al cambiar de contexto en el switcher de navegación
+    // (`apiFetch` ya scopea la llamada sola).
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
-  }, [load]);
+  }, [load, activeGroupId]);
 
   useEffect(() => {
     categoriesRepository.listCategories().then(setCategories);
-  }, []);
+  }, [activeGroupId]);
 
   const loaded = tasks !== null && movements !== null && events !== null;
 

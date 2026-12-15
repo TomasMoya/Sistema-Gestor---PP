@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedUser, getSupabaseServerClient } from "@/lib/supabase-server";
+import { getAuthenticatedUser, getSupabaseServerClient, getUserGroupIds, ownOrGroupFilter } from "@/lib/supabase-server";
 import type { TransactionInsert } from "@/types/transaction";
 
 /** Crea un depósito (gasto vinculado) en una meta. El monto se recorta a lo que falte: la barra de progreso nunca pasa del 100 %. */
@@ -15,12 +15,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   }
 
   const supabase = getSupabaseServerClient();
+  const groupIds = await getUserGroupIds(supabase, user.id);
 
   const { data: goal, error: goalError } = await supabase
     .from("savings_goals")
     .select("*")
     .eq("id", id)
-    .eq("user_id", user.id)
+    .or(ownOrGroupFilter(user.id, groupIds))
     .eq("eliminado", false)
     .single();
   if (goalError) {
@@ -36,10 +37,10 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     return NextResponse.json({ error: categoryError.message }, { status: 500 });
   }
 
+  // No filtra por `user_id`: en una meta de grupo, los depósitos de cualquier miembro cuentan para el total.
   const { data: existingDeposits, error: existingError } = await supabase
     .from("transactions")
     .select("monto")
-    .eq("user_id", user.id)
     .eq("savings_goal_id", id)
     .eq("eliminado", false);
   if (existingError) {
@@ -62,6 +63,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     fecha: new Date().toISOString().slice(0, 10),
     descripcion: `Depósito: ${goal.nombre}`,
     savings_goal_id: id,
+    group_id: goal.group_id,
   };
   const { data: created, error: depositoError } = await supabase.from("transactions").insert(deposito).select().single();
   if (depositoError) {

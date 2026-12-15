@@ -10,7 +10,7 @@ vi.mock("../supabase-browser", () => ({
 }));
 
 const CATEGORIES: Category[] = [
-  { id: "c1", user_id: "u1", nombre: "Hogar", tipo: "gasto", icono: "home", savings_goal_id: null, created_at: "2026-01-01" },
+  { id: "c1", user_id: "u1", nombre: "Hogar", tipo: "gasto", icono: "home", savings_goal_id: null, group_id: null, created_at: "2026-01-01" },
 ];
 
 function dbTask(overrides: Partial<DbTask> = {}): DbTask {
@@ -27,6 +27,7 @@ function dbTask(overrides: Partial<DbTask> = {}): DbTask {
     recordatorio: null,
     es_pago: false,
     eliminado: false,
+    group_id: null,
     created_at: "2026-01-01",
     ...overrides,
   };

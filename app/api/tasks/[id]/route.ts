@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedUser, getSupabaseServerClient } from "@/lib/supabase-server";
+import { getAuthenticatedUser, getSupabaseServerClient, getUserGroupIds, ownOrGroupFilter } from "@/lib/supabase-server";
 import type { TaskUpdate } from "@/types/task";
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
@@ -8,8 +8,9 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
 
   const { id } = await params;
   const supabase = getSupabaseServerClient();
+  const groupIds = await getUserGroupIds(supabase, user.id);
 
-  const { data, error } = await supabase.from("tasks").select("*").eq("id", id).eq("user_id", user.id).single();
+  const { data, error } = await supabase.from("tasks").select("*").eq("id", id).or(ownOrGroupFilter(user.id, groupIds)).single();
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 404 });
@@ -24,6 +25,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
 
   const { id } = await params;
   const supabase = getSupabaseServerClient();
+  const groupIds = await getUserGroupIds(supabase, user.id);
   const body = await request.json();
 
   const camposPermitidos = [
@@ -52,7 +54,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     .from("tasks")
     .update(update)
     .eq("id", id)
-    .eq("user_id", user.id)
+    .or(ownOrGroupFilter(user.id, groupIds))
     .select()
     .single();
 
@@ -71,8 +73,9 @@ export async function DELETE(request: NextRequest, { params }: { params: Promise
 
   const { id } = await params;
   const supabase = getSupabaseServerClient();
+  const groupIds = await getUserGroupIds(supabase, user.id);
 
-  const { error } = await supabase.from("tasks").update({ eliminado: true }).eq("id", id).eq("user_id", user.id);
+  const { error } = await supabase.from("tasks").update({ eliminado: true }).eq("id", id).or(ownOrGroupFilter(user.id, groupIds));
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });

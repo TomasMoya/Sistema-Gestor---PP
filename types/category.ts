@@ -8,8 +8,10 @@ export interface Category {
   icono: string | null;
   /** No nula cuando esta categoría fue auto-creada para una meta de ahorro (se filtra del selector normal). */
   savings_goal_id: string | null;
+  /** No nula cuando esta categoría está compartida con un grupo de gestión. */
+  group_id: string | null;
   created_at: string;
 }
 
 export type CategoryInsert = Pick<Category, "user_id" | "nombre" | "tipo"> &
-  Partial<Pick<Category, "icono" | "savings_goal_id">>;
+  Partial<Pick<Category, "icono" | "savings_goal_id" | "group_id">>;

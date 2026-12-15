@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useGroupContext } from "@/components/groups/GroupProvider";
 import { AppBar } from "@/components/ui/AppBar";
 import { Button } from "@/components/ui/Button";
 import { ChipGroup, FilterChip } from "@/components/ui/FilterChip";
@@ -36,6 +37,7 @@ interface SnackbarState {
 export function TareasScreen() {
   const router = useRouter();
   const isExpanded = useIsExpanded();
+  const { activeGroupId } = useGroupContext();
 
   const [tasks, setTasks] = useState<Task[] | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -62,10 +64,12 @@ export function TareasScreen() {
 
   useEffect(() => {
     // Patrón estándar de carga de datos (sincroniza con la API real), no estado derivado.
+    // `activeGroupId` fuerza la recarga al cambiar de contexto (personal/grupo) en el switcher
+    // de navegación: `apiFetch` ya scopea la llamada sola, acá solo hace falta volver a pedir.
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
     categoriesRepository.listCategories().then(setCategories);
-  }, [load]);
+  }, [load, activeGroupId]);
 
   const searchFiltered = useMemo(() => {
     if (!tasks) return [];

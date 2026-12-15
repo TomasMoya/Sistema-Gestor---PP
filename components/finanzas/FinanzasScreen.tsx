@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useGroupContext } from "@/components/groups/GroupProvider";
 import { AppBar } from "@/components/ui/AppBar";
 import { Button } from "@/components/ui/Button";
 import { CategoryRow } from "@/components/ui/CategoryRow";
@@ -39,6 +40,7 @@ const VIEW_OPTIONS = [
 const BASE_CURRENCY_BUTTON_STYLE = { background: "#3B342B", color: "#ffffff" };
 
 export function FinanzasScreen() {
+  const { activeGroupId } = useGroupContext();
   const [view, setView] = useState<"resumen" | "metas">("resumen");
   const [month, setMonth] = useState(INITIAL_MONTH);
   const [data, setData] = useState<FinanceData | null>(null);
@@ -67,14 +69,15 @@ export function FinanzasScreen() {
   useEffect(() => {
     if (!profileReady) return;
     // `load` resetea a estado de carga antes del `await`: es el patrón estándar de
-    // carga de datos, no estado derivado — sincroniza con la API real.
+    // carga de datos, no estado derivado — sincroniza con la API real. `activeGroupId` fuerza la
+    // recarga al cambiar de contexto en el switcher de navegación (`apiFetch` ya la scopea sola).
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load(month, baseCurrency);
-  }, [month, baseCurrency, profileReady, load]);
+  }, [month, baseCurrency, profileReady, load, activeGroupId]);
 
   useEffect(() => {
     categoriesRepository.listCategories().then(setCategories);
-  }, []);
+  }, [activeGroupId]);
 
   async function handleTogglePaid(taskId: string, paid: boolean) {
     await tasksRepository.setTaskDone(taskId, paid);

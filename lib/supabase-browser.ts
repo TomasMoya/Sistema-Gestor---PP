@@ -17,10 +17,26 @@ export function getSupabaseBrowserClient(): SupabaseClient {
   return browserClient;
 }
 
+let activeGroupId: string | null = null;
+
+/**
+ * Grupo activo del switcher de navegación (`GroupProvider`/`useGroupContext`): `null` = contexto
+ * personal. Vive acá (no en cada repositorio) para que `apiFetch` lo adjunte solo, igual que ya
+ * hace con el token de sesión — así ningún repositorio ni pantalla necesita pasarlo a mano.
+ */
+export function setActiveGroupScope(groupId: string | null) {
+  activeGroupId = groupId;
+}
+
 /**
  * `fetch` a `/api/*` que adjunta el access token de la sesión actual (`Authorization: Bearer ...`),
  * así el servidor sabe qué usuario hace la llamada (ver `getAuthenticatedUser` en `lib/supabase-server.ts`).
  * Todos los repositorios deben usar esto en vez de `fetch` para llamar a la API propia.
+ *
+ * También adjunta el grupo activo (`group_id`, como query param en GET o campo del body en el
+ * resto) para que las rutas de tareas/finanzas/calendario/metas/categorías devuelvan y creen
+ * ítems en el contexto correcto (personal o de un grupo) sin que cada repositorio tenga que
+ * manejarlo. `/api/groups` queda afuera: administra los grupos en sí, no ítems que puedan pertenecer a uno.
  */
 export async function apiFetch(url: string, init: RequestInit = {}): Promise<Response> {
   const supabase = getSupabaseBrowserClient();
@@ -30,5 +46,23 @@ export async function apiFetch(url: string, init: RequestInit = {}): Promise<Res
   const headers = new Headers(init.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);
 
-  return fetch(url, { ...init, headers });
+  let targetUrl = url;
+  let body = init.body;
+
+  if (activeGroupId && url.startsWith("/api/") && !url.startsWith("/api/groups")) {
+    const method = (init.method ?? "GET").toUpperCase();
+    if (method === "GET") {
+      targetUrl += (url.includes("?") ? "&" : "?") + `group_id=${activeGroupId}`;
+    } else if (typeof body === "string") {
+      try {
+        const parsed = JSON.parse(body);
+        parsed.group_id = activeGroupId;
+        body = JSON.stringify(parsed);
+      } catch {
+        // El body no es JSON (no pasa en esta app): se manda tal cual, sin adjuntar el grupo.
+      }
+    }
+  }
+
+  return fetch(targetUrl, { ...init, headers, body });
 }

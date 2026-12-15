@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useGroupContext } from "@/components/groups/GroupProvider";
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -28,6 +29,7 @@ export function MetasScreen() {
   const router = useRouter();
   const isExpanded = useIsExpanded();
   const { currency: baseCurrency } = useBaseCurrency();
+  const { activeGroupId } = useGroupContext();
 
   const [goals, setGoals] = useState<SavingsGoal[] | null>(null);
   const [error, setError] = useState(false);
@@ -48,9 +50,11 @@ export function MetasScreen() {
   }, []);
 
   useEffect(() => {
+    // `activeGroupId` fuerza la recarga al cambiar de contexto en el switcher de navegación
+    // (`apiFetch` ya scopea la llamada sola).
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
-  }, [load]);
+  }, [load, activeGroupId]);
 
   // Al entrar en escritorio con metas ya cargadas (o al agrandar la ventana), selecciona la
   // primera si todavía no hay ninguna (§3.1 del handoff: "al cargar, la primera meta está seleccionada").

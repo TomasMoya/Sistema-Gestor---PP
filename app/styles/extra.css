@@ -375,6 +375,31 @@ button.gp-field__control[aria-pressed="true"] { background: var(--primary-soft);
 .gp-choice > li > button.gp-item:hover { background: var(--surface-sunken); }
 .gp-choice .gp-item__body { display: grid; }
 .gp-choice .gp-item__lead { background: color-mix(in srgb, var(--type) 16%, transparent); color: var(--type); }
+/* Variante sin tipo propio (switcher de Grupos): mismo ícono teñido, color neutro. */
+.gp-type--neutral { --type: var(--primary); }
+
+/* ---------- Switcher de Grupos (ícono de navegación + hoja desplegable) ---------- */
+/* La barra inferior pasa de 4 a 5 destinos al sumar "Grupos"; el rail no necesita ajuste (es una columna). */
+.gp-navbar { grid-template-columns: repeat(5, 1fr); }
+.gp-navbar button.gp-nav__btn,
+.gp-rail button.gp-nav__btn {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font: 600 12px/16px var(--font-sans);
+  font-family: inherit;
+  color: var(--ink-muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+  padding: 0;
+}
+.gp-navbar button.gp-nav__btn[data-active="true"],
+.gp-rail button.gp-nav__btn[data-active="true"] { color: var(--ink); }
+.gp-navbar button.gp-nav__btn[data-active="true"] .gp-nav__pill,
+.gp-rail button.gp-nav__btn[data-active="true"] .gp-nav__pill { background: var(--primary-soft); color: var(--on-primary-soft); }
+.gp-navbar button.gp-nav__btn[data-active="true"] .gp-ico,
+.gp-rail button.gp-nav__btn[data-active="true"] .gp-ico { font-variation-settings: "FILL" 1, "wght" 500, "GRAD" 0, "opsz" 24; }
 
 /* ---------- Completar perfil (registro de usuario, después del primer login) ---------- */
 /* "(opcional)" junto a una etiqueta: mismo peso/color que el resto del texto, nunca el 600 de la etiqueta. */

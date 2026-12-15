@@ -1,8 +1,12 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { GroupFormSheet } from "@/components/groups/GroupFormSheet";
+import { GroupSwitcherSheet } from "@/components/groups/GroupSwitcherSheet";
+import { useGroupContext } from "@/components/groups/GroupProvider";
+import { groupsRepository, type CreateGroupInput } from "@/lib/repositories/groups-repository";
 import { Icon } from "./Icon";
 
 const DESTINATIONS = [
@@ -47,6 +51,60 @@ function NavLinks() {
   );
 }
 
+/**
+ * Ícono "Grupos": abre la lista de contextos (personal + grupos del usuario) y, desde ahí, el
+ * formulario para crear uno nuevo. Mismo tratamiento visual (`gp-nav__pill` + ícono + texto) que
+ * los destinos de arriba; a diferencia de esos, no navega, solo cambia el contexto activo
+ * (`GroupProvider`), que filtra Tareas/Finanzas/Calendario.
+ */
+function GroupsNavItem() {
+  const { groups, activeGroupId, setActiveGroupId, refreshGroups } = useGroupContext();
+  const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [creating, setCreating] = useState(false);
+
+  async function handleCreateGroup(input: CreateGroupInput) {
+    const created = await groupsRepository.createGroup(input);
+    await refreshGroups();
+    setActiveGroupId(created.id);
+    setCreating(false);
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className="gp-nav__btn"
+        data-active={activeGroupId !== null}
+        aria-haspopup="dialog"
+        onClick={() => setSwitcherOpen(true)}
+      >
+        <span className="gp-nav__pill">
+          <Icon name="groups" filled={activeGroupId !== null} />
+        </span>
+        Grupos
+      </button>
+
+      {switcherOpen && (
+        <GroupSwitcherSheet
+          groups={groups}
+          activeGroupId={activeGroupId}
+          onClose={() => setSwitcherOpen(false)}
+          onSelect={(id) => {
+            setActiveGroupId(id);
+            setSwitcherOpen(false);
+          }}
+          onCreate={() => {
+            setSwitcherOpen(false);
+            setCreating(true);
+          }}
+        />
+      )}
+
+      {creating && <GroupFormSheet onClose={() => setCreating(false)} onSubmit={handleCreateGroup} />}
+    </>
+  );
+}
+
 /** < 840px: barra inferior fija. */
 export function NavigationBar() {
   return (
@@ -54,6 +112,7 @@ export function NavigationBar() {
       <Suspense fallback={<NavLinksFallback />}>
         <NavLinks />
       </Suspense>
+      <GroupsNavItem />
     </nav>
   );
 }
@@ -65,6 +124,7 @@ export function NavigationRail() {
       <Suspense fallback={<NavLinksFallback />}>
         <NavLinks />
       </Suspense>
+      <GroupsNavItem />
     </nav>
   );
 }

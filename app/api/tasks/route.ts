@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedUser, getSupabaseServerClient } from "@/lib/supabase-server";
+import { getAuthenticatedUser, getSupabaseServerClient, getUserGroupIds } from "@/lib/supabase-server";
 import type { TaskInsert } from "@/types/task";
 
 export async function GET(request: NextRequest) {
@@ -8,13 +8,19 @@ export async function GET(request: NextRequest) {
 
   const supabase = getSupabaseServerClient();
   const categoryId = request.nextUrl.searchParams.get("category_id");
+  const groupId = request.nextUrl.searchParams.get("group_id");
 
-  let query = supabase
-    .from("tasks")
-    .select("*")
-    .eq("user_id", user.id)
-    .eq("eliminado", false)
-    .order("fecha_vencimiento", { ascending: true });
+  let query = supabase.from("tasks").select("*").eq("eliminado", false).order("fecha_vencimiento", { ascending: true });
+
+  if (groupId) {
+    const groupIds = await getUserGroupIds(supabase, user.id);
+    if (!groupIds.includes(groupId)) {
+      return NextResponse.json({ error: "No pertenecés a ese grupo" }, { status: 403 });
+    }
+    query = query.eq("group_id", groupId);
+  } else {
+    query = query.eq("user_id", user.id).is("group_id", null);
+  }
 
   if (categoryId) {
     query = query.eq("category_id", categoryId);
@@ -40,6 +46,14 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "titulo es obligatorio" }, { status: 400 });
   }
 
+  const groupId = body.group_id ?? null;
+  if (groupId) {
+    const groupIds = await getUserGroupIds(supabase, user.id);
+    if (!groupIds.includes(groupId)) {
+      return NextResponse.json({ error: "No pertenecés a ese grupo" }, { status: 403 });
+    }
+  }
+
   const nuevaTarea: TaskInsert = {
     user_id: user.id,
     titulo: body.titulo,
@@ -51,6 +65,7 @@ export async function POST(request: NextRequest) {
     estado: body.estado ?? "pendiente",
     recordatorio: body.recordatorio ?? null,
     es_pago: body.es_pago ?? false,
+    group_id: groupId,
   };
 
   const { data, error } = await supabase.from("tasks").insert(nuevaTarea).select().single();

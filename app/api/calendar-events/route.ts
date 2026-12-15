@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { getAuthenticatedUser, getSupabaseServerClient } from "@/lib/supabase-server";
+import { getAuthenticatedUser, getSupabaseServerClient, getUserGroupIds } from "@/lib/supabase-server";
 import type { CalendarEventInsert } from "@/types/calendar-event";
 
 /**
@@ -11,12 +11,21 @@ export async function GET(request: NextRequest) {
   if (!user) return NextResponse.json({ error: "No autenticado" }, { status: 401 });
 
   const supabase = getSupabaseServerClient();
-  const { data, error } = await supabase
-    .from("calendar_events")
-    .select("*")
-    .eq("user_id", user.id)
-    .eq("eliminado", false)
-    .order("fecha", { ascending: true });
+  const groupId = request.nextUrl.searchParams.get("group_id");
+
+  let query = supabase.from("calendar_events").select("*").eq("eliminado", false).order("fecha", { ascending: true });
+
+  if (groupId) {
+    const groupIds = await getUserGroupIds(supabase, user.id);
+    if (!groupIds.includes(groupId)) {
+      return NextResponse.json({ error: "No pertenecés a ese grupo" }, { status: 403 });
+    }
+    query = query.eq("group_id", groupId);
+  } else {
+    query = query.eq("user_id", user.id).is("group_id", null);
+  }
+
+  const { data, error } = await query;
 
   if (error) {
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -36,11 +45,20 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "titulo y fecha son obligatorios" }, { status: 400 });
   }
 
+  const groupId = body.group_id ?? null;
+  if (groupId) {
+    const groupIds = await getUserGroupIds(supabase, user.id);
+    if (!groupIds.includes(groupId)) {
+      return NextResponse.json({ error: "No pertenecés a ese grupo" }, { status: 403 });
+    }
+  }
+
   const nuevoEvento: CalendarEventInsert = {
     user_id: user.id,
     titulo: body.titulo,
     descripcion: body.descripcion ?? null,
     fecha: body.fecha,
+    group_id: groupId,
   };
 
   const { data, error } = await supabase.from("calendar_events").insert(nuevoEvento).select().single();

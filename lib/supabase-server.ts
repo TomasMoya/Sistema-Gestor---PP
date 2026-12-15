@@ -43,3 +43,24 @@ export async function getAuthenticatedUser(request: NextRequest): Promise<User |
   if (error || !data.user) return null;
   return data.user;
 }
+
+/** IDs de los grupos a los que pertenece el usuario (ítems compartidos que debe poder ver/editar). */
+export async function getUserGroupIds(
+  supabase: ReturnType<typeof getSupabaseServerClient>,
+  userId: string,
+): Promise<string[]> {
+  const { data, error } = await supabase.from("group_members").select("group_id").eq("user_id", userId);
+  if (error || !data) return [];
+  return data.map((row) => row.group_id as string);
+}
+
+/**
+ * Filtro reutilizable para `.or(...)` de supabase-js: un ítem propio, o de un grupo al que
+ * pertenece el usuario. Se usa en las rutas `[id]` (GET/PATCH/DELETE de un ítem puntual), donde
+ * no alcanza con filtrar por `user_id` porque cualquier miembro del grupo puede editar/borrar lo
+ * que agregó otro.
+ */
+export function ownOrGroupFilter(userId: string, groupIds: string[]): string {
+  if (groupIds.length === 0) return `user_id.eq.${userId}`;
+  return `user_id.eq.${userId},group_id.in.(${groupIds.join(",")})`;
+}
