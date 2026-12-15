@@ -17,6 +17,17 @@ Se reconoce el prefijo al inicio del mensaje de commit.
 
 ## Versiones publicadas
 
+### 0.6.0
+
+0.5.0 → 0.6.0 · Incremento menor · 1 commits · 2026-12-15
+
+**Nuevas funcionalidades**
+
+- `a03520f` feat: Adding CRUD and week in the calendar, register form for new users and finance goals
+
+---
+
+
 ### 0.5.0
 
 0.4.0 → 0.5.0 · Incremento menor · 1 commits · 2026-12-08
