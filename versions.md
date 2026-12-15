@@ -17,6 +17,17 @@ Se reconoce el prefijo al inicio del mensaje de commit.
 
 ## Versiones publicadas
 
+### 0.7.1
+
+0.7.0 → 0.7.1 · Incremento parche · 1 commits · 2026-12-15
+
+**Correcciones**
+
+- `cf5e7b0` fix: Adding state for onSubmit()
+
+---
+
+
 ### 0.7.0
 
 0.6.0 → 0.7.0 · Incremento menor · 1 commits · 2026-12-15
