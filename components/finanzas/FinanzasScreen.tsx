@@ -48,10 +48,7 @@ export function FinanzasScreen() {
   const [error, setError] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [baseCurrencySheetOpen, setBaseCurrencySheetOpen] = useState(false);
-  const { currency: profileCurrency, ready: profileReady } = useBaseCurrency();
-  // El botón "Moneda base" puede pisar la del perfil, pero solo para esta pantalla/sesión (no persiste).
-  const [currencyOverride, setCurrencyOverride] = useState<Coins | null>(null);
-  const baseCurrency = currencyOverride ?? profileCurrency;
+  const { currency: baseCurrency, ready: profileReady, setCurrency: setBaseCurrency } = useBaseCurrency();
   const [viewAvailableInCurrency, setViewAvailableInCurrency] = useState(false);
   const [snackbar, setSnackbar] = useState<string | null>(null);
 
@@ -97,10 +94,10 @@ export function FinanzasScreen() {
     return created;
   }
 
-  function handleBaseCurrencySubmit(currency: Coins) {
-    setCurrencyOverride(currency);
+  async function handleBaseCurrencySubmit(currency: Coins) {
+    await setBaseCurrency(currency);
     setBaseCurrencySheetOpen(false);
-    setSnackbar("Moneda base actualizada para esta pantalla");
+    setSnackbar("Moneda base actualizada");
   }
 
   const totalExpenses = data?.summary.expenses ?? 0;

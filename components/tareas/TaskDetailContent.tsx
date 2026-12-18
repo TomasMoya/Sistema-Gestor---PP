@@ -9,11 +9,13 @@ import type { Task } from "@/lib/types";
 interface TaskDetailContentProps {
   task: Task;
   today: Date;
-  onToggleDone: () => void;
+  onToggleDone?: () => void;
   onEdit?: () => void;
+  /** Vista de solo lectura (p. ej. desde Hoy): oculta "Marcar hecha"/"Editar". */
+  readOnly?: boolean;
 }
 
-export function TaskDetailContent({ task, today, onToggleDone, onEdit }: TaskDetailContentProps) {
+export function TaskDetailContent({ task, today, onToggleDone, onEdit, readOnly }: TaskDetailContentProps) {
   const soon = task.dueDate ? formatRelativeSoon(task.dueDate, today) : null;
   const priority = PRIORITY_TAG[task.priority];
 
@@ -61,14 +63,16 @@ export function TaskDetailContent({ task, today, onToggleDone, onEdit }: TaskDet
           <Icon name="chevron_right" />
         </Link>
       )}
-      <div className="gp-actions">
-        <Button variant="filled" icon="check" onClick={onToggleDone}>
-          {task.done ? "Marcar como pendiente" : "Marcar como hecha"}
-        </Button>
-        <Button variant="outlined" icon="edit" onClick={onEdit}>
-          Editar
-        </Button>
-      </div>
+      {!readOnly && (
+        <div className="gp-actions">
+          <Button variant="filled" icon="check" onClick={onToggleDone}>
+            {task.done ? "Marcar como pendiente" : "Marcar como hecha"}
+          </Button>
+          <Button variant="outlined" icon="edit" onClick={onEdit}>
+            Editar
+          </Button>
+        </div>
+      )}
     </>
   );
 }

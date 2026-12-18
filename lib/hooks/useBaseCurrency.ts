@@ -11,11 +11,13 @@ interface BaseCurrencyState {
   currency: Coins;
   /** `true` una vez que se intentó cargar el perfil (haya o no moneda real). */
   ready: boolean;
+  /** Guarda la nueva moneda base en el perfil (persistente) y actualiza `currency` al instante. */
+  setCurrency: (currency: Coins) => Promise<void>;
 }
 
 /** Moneda base guardada en el perfil del usuario, para precargarla como default en selectores de moneda. */
 export function useBaseCurrency(): BaseCurrencyState {
-  const [state, setState] = useState<BaseCurrencyState>({ currency: FALLBACK_CURRENCY, ready: false });
+  const [state, setState] = useState<Omit<BaseCurrencyState, "setCurrency">>({ currency: FALLBACK_CURRENCY, ready: false });
 
   useEffect(() => {
     let active = true;
@@ -28,5 +30,10 @@ export function useBaseCurrency(): BaseCurrencyState {
     };
   }, []);
 
-  return state;
+  async function setCurrency(currency: Coins) {
+    await userDataRepository.updateUserData({ moneda: currency });
+    setState((prev) => ({ ...prev, currency }));
+  }
+
+  return { ...state, setCurrency };
 }

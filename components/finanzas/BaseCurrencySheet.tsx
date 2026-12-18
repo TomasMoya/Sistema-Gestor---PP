@@ -12,17 +12,20 @@ interface BaseCurrencySheetProps {
   onSubmit: (currency: Coins) => void;
 }
 
-/**
- * Elegir la moneda base de Finanzas. Todavía no persiste nada (ni localStorage ni backend):
- * no hay cuentas de usuario donde guardar esta preferencia, así que por ahora solo vive en el
- * estado de la pantalla y se resetea al recargar.
- */
+/** Elegir la moneda base de Finanzas: se guarda en el perfil (`user_data.moneda`), igual que desde "Completa tu perfil". */
 export function BaseCurrencySheet({ currency, onClose, onSubmit }: BaseCurrencySheetProps) {
   const [selected, setSelected] = useState<Coins>(currency);
+  const [submitting, setSubmitting] = useState(false);
 
-  function handleSubmit(event: FormEvent) {
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    onSubmit(selected);
+    if (submitting) return;
+    setSubmitting(true);
+    try {
+      await onSubmit(selected);
+    } finally {
+      setSubmitting(false);
+    }
   }
 
   return (
@@ -31,10 +34,10 @@ export function BaseCurrencySheet({ currency, onClose, onSubmit }: BaseCurrencyS
       onClose={onClose}
       footer={
         <>
-          <Button variant="text" onClick={onClose}>
+          <Button variant="text" onClick={onClose} disabled={submitting}>
             Cancelar
           </Button>
-          <Button variant="filled" icon="check" type="submit" form="base-currency-form">
+          <Button variant="filled" icon="check" type="submit" form="base-currency-form" loading={submitting}>
             Guardar
           </Button>
         </>
@@ -56,8 +59,7 @@ export function BaseCurrencySheet({ currency, onClose, onSubmit }: BaseCurrencyS
           </select>
         </Field>
         <p style={{ color: "var(--ink-muted)", fontSize: 13, margin: 0 }}>
-          Por ahora esto solo cambia esta pantalla mientras la tengas abierta: todavía no hay cuentas de usuario
-          donde guardarla de forma permanente.
+          Esta va a ser tu moneda base en toda la app a partir de ahora, hasta que la cambies de nuevo.
         </p>
       </form>
     </Sheet>

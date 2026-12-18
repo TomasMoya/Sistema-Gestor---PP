@@ -33,6 +33,8 @@ export interface FinanceRepository {
   listMovements(month: string): Promise<Movement[]>;
   /** Todos los movimientos marcados "mostrar en Calendario" (sin filtrar por mes ni tipo). */
   listCalendarMovements(): Promise<Movement[]>;
+  /** Todos los movimientos (ingreso y gasto) de un día puntual (pantalla Hoy), sin filtrar por "mostrar en Calendario". */
+  listMovementsForDate(date: string): Promise<Movement[]>;
   updateMovement(id: string, input: CreateMovementInput): Promise<void>;
   deleteMovement(id: string): Promise<void>;
   restoreMovement(id: string): Promise<void>;
@@ -162,6 +164,16 @@ export const financeRepository: FinanceRepository = {
       fetchCategoryMap(),
     ]);
     if (!res.ok) throw new Error("No se pudieron cargar los movimientos del calendario");
+    const rows: DbTransaction[] = await res.json();
+    return rows.map((row) => toMovement(row, categoryMap));
+  },
+
+  async listMovementsForDate(date) {
+    const [res, categoryMap] = await Promise.all([
+      apiFetch(`/api/transactions?desde=${date}&hasta=${date}`),
+      fetchCategoryMap(),
+    ]);
+    if (!res.ok) throw new Error("No se pudieron cargar los movimientos de hoy");
     const rows: DbTransaction[] = await res.json();
     return rows.map((row) => toMovement(row, categoryMap));
   },

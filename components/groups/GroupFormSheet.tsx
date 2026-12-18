@@ -55,6 +55,9 @@ export function GroupFormSheet({ onClose, onSubmit }: GroupFormSheetProps) {
             autoFocus
           />
         </Field>
+        <p style={{ color: "var(--ink-muted)", fontSize: 13, margin: 0 }}>
+          Puedes agregar a otras personas desde la sección &quot;Hoy&quot; del grupo.
+        </p>
       </form>
     </Sheet>
   );
