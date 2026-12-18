@@ -17,6 +17,17 @@ Se reconoce el prefijo al inicio del mensaje de commit.
 
 ## Versiones publicadas
 
+### 0.8.0
+
+0.7.1 → 0.8.0 · Incremento menor · 1 commits · 2026-12-18
+
+**Nuevas funcionalidades**
+
+- `0fd662a` feat: adding 'Hoy' section and inviting people to groupt through email
+
+---
+
+
 ### 0.7.1
 
 0.7.0 → 0.7.1 · Incremento parche · 1 commits · 2026-12-15
