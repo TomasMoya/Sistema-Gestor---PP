@@ -17,6 +17,17 @@ Se reconoce el prefijo al inicio del mensaje de commit.
 
 ## Versiones publicadas
 
+### 0.8.1
+
+0.8.0 → 0.8.1 · Incremento parche · 1 commits · 2026-12-21
+
+**Correcciones**
+
+- `7102be0` fix: adding an invitation screen for groups
+
+---
+
+
 ### 0.8.0
 
 0.7.1 → 0.8.0 · Incremento menor · 1 commits · 2026-12-18
