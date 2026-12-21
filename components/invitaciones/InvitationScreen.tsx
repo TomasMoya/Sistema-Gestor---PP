@@ -44,18 +44,18 @@ export function InvitationScreen({ token }: InvitationScreenProps) {
   const emailMatches = invitation && userEmail && userEmail.toLowerCase() === invitation.invited_email.toLowerCase();
 
   return (
-    <div style={{ minHeight: "100dvh", display: "grid", placeItems: "center", padding: "var(--space-6)" }}>
-      <div className="gp-card" style={{ maxWidth: 420, width: "100%", padding: "var(--space-6)", display: "grid", gap: "var(--space-5)" }}>
+    <div className="gp-invite-page">
+      <div className="gp-card gp-invite-card">
         <Logo />
 
         {loading && <Skeleton count={2} />}
 
         {!loading && invitation === null && (
-          <p className="gp-item__meta">Esta invitación no existe o ya no está disponible.</p>
+          <p className="gp-invite__lead">Esta invitación no existe o ya no está disponible.</p>
         )}
 
         {!loading && invitation && !result && invitation.status !== "pending" && (
-          <p className="gp-item__meta">
+          <p className="gp-invite__lead">
             Esta invitación ya fue {invitation.status === "accepted" ? "aceptada" : "rechazada"}.
           </p>
         )}
@@ -64,13 +64,13 @@ export function InvitationScreen({ token }: InvitationScreenProps) {
           <>
             <div>
               <h1 className="gp-detail__title">Invitación a &quot;{invitation.group_nombre}&quot;</h1>
-              <p className="gp-item__meta">Te invitaron a este grupo de gestión con el correo {invitation.invited_email}.</p>
+              <p className="gp-invite__lead">Te invitaron a este grupo de gestión con el correo {invitation.invited_email}.</p>
             </div>
 
             {userEmail === null && (
               <div style={{ display: "grid", gap: "var(--space-3)" }}>
-                <p className="gp-item__meta">Iniciá sesión con ese correo para responder la invitación.</p>
-                <div className="gp-actions">
+                <p className="gp-invite__lead">Iniciá sesión con ese correo para responder la invitación.</p>
+                <div className="gp-actions gp-invite__actions">
                   <Link href="/bienvenida" className="gp-btn gp-btn--filled">
                     Iniciar sesión
                   </Link>
@@ -82,13 +82,16 @@ export function InvitationScreen({ token }: InvitationScreenProps) {
             )}
 
             {userEmail !== null && !emailMatches && (
-              <p style={{ color: "var(--danger)" }}>
-                Iniciaste sesión como {userEmail}, pero esta invitación es para {invitation.invited_email}.
-              </p>
+              <div className="gp-alert" role="alert">
+                <Icon name="error" />
+                <p>
+                  Iniciaste sesión como {userEmail}, pero esta invitación es para {invitation.invited_email}.
+                </p>
+              </div>
             )}
 
             {emailMatches && (
-              <div className="gp-actions">
+              <div className="gp-actions gp-invite__actions">
                 <Button variant="filled" icon="check" onClick={() => respond("accept")} loading={responding}>
                   Aceptar
                 </Button>
@@ -99,9 +102,10 @@ export function InvitationScreen({ token }: InvitationScreenProps) {
             )}
 
             {error && (
-              <p style={{ color: "var(--danger)", fontSize: 13 }} role="alert">
-                {error}
-              </p>
+              <div className="gp-alert" role="alert">
+                <Icon name="error" />
+                <p>{error}</p>
+              </div>
             )}
           </>
         )}
@@ -109,14 +113,19 @@ export function InvitationScreen({ token }: InvitationScreenProps) {
         {result === "accept" && (
           <div style={{ display: "grid", gap: "var(--space-3)", justifyItems: "start" }}>
             <Icon name="check_circle" size="lg" style={{ color: "var(--success)" }} />
-            <p>Te sumaste al grupo &quot;{invitation?.group_nombre}&quot;.</p>
+            <p className="gp-invite__lead">Te sumaste al grupo &quot;{invitation?.group_nombre}&quot;.</p>
             <Link href="/hoy" className="gp-btn gp-btn--filled">
               Ir a la app
             </Link>
           </div>
         )}
 
-        {result === "reject" && <p>Rechazaste la invitación.</p>}
+        {result === "reject" && (
+          <div style={{ display: "grid", gap: "var(--space-3)", justifyItems: "start" }}>
+            <Icon name="cancel" size="lg" style={{ color: "var(--ink-muted)" }} />
+            <p className="gp-invite__lead">Rechazaste la invitación.</p>
+          </div>
+        )}
       </div>
     </div>
   );

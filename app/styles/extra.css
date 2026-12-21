@@ -220,7 +220,7 @@
 /* ---------- Panel / pantalla de detalle de tarea ---------- */
 .gp-detail { padding: var(--space-6); display: grid; gap: var(--space-5); }
 .gp-detail__head { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-3); }
-.gp-detail__title { margin: 0; font: 600 22px/28px var(--font-display); }
+.gp-detail__title { margin: 0; font: 600 22px/28px var(--font-display); overflow-wrap: anywhere; }
 .gp-facts { display: grid; grid-template-columns: auto 1fr; gap: var(--space-3) var(--space-4); margin: 0; font: 400 14px/20px var(--font-sans); }
 .gp-facts dt { color: var(--ink-muted); display: flex; align-items: center; gap: 6px; }
 .gp-facts dt .gp-ico { font-size: 18px; }
@@ -242,6 +242,18 @@
 }
 .gp-link-tile:hover { filter: brightness(0.97); }
 .gp-actions { display: flex; gap: var(--space-2); flex-wrap: wrap; }
+
+/* ---------- Invitación a grupo (pantalla pública /invitaciones/[token]) ---------- */
+.gp-invite-page { min-height: 100dvh; width: 100%; display: flex; align-items: center; justify-content: center; padding: var(--space-5); box-sizing: border-box; }
+.gp-invite-card { width: 100%; max-width: 420px; min-width: 0; padding: var(--space-6); display: grid; gap: var(--space-5); box-sizing: border-box; }
+/* Evita que cualquier hijo (texto largo, el correo invitado, etc.) empuje el ancho del card más allá del viewport en mobile. */
+.gp-invite-card * { min-width: 0; }
+.gp-invite__lead { margin: var(--space-2) 0 0; font: 400 14px/20px var(--font-sans); color: var(--ink-muted); overflow-wrap: anywhere; }
+.gp-invite__actions .gp-btn { flex: 1 1 150px; }
+@media (max-width: 420px) {
+  .gp-invite-page { padding: var(--space-4); }
+  .gp-invite-card { padding: var(--space-5); }
+}
 
 /* ---------- Campos de formulario ---------- */
 .gp-field { display: grid; gap: var(--space-1); }
