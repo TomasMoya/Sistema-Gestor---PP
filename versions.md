@@ -17,6 +17,17 @@ Se reconoce el prefijo al inicio del mensaje de commit.
 
 ## Versiones publicadas
 
+### 0.9.1
+
+0.9.0 → 0.9.1 · Incremento parche · 1 commits · 2026-12-29
+
+**Correcciones**
+
+- `43aea4d` fix: modifying the dark color in the map
+
+---
+
+
 ### 0.9.0
 
 0.8.1 → 0.9.0 · Incremento menor · 1 commits · 2026-12-29
