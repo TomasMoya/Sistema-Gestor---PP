@@ -4,6 +4,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 import type { Map as MapLibreMap, Marker } from "maplibre-gl";
 import { currentMapStyle, DEFAULT_CENTER, DEFAULT_ZOOM, MAP_LOCALE, PLACE_ZOOM } from "@/lib/mapa/constants";
+import { transformMapStyle } from "@/lib/mapa/dark-palette";
 import { loadMapLibre } from "@/lib/mapa/maplibre";
 
 interface LocationMiniMapProps {
@@ -35,6 +36,7 @@ export default function LocationMiniMap({ point, onChange }: LocationMiniMapProp
         const map = new maplibre.Map({
           container: containerRef.current,
           style: currentMapStyle(),
+          transformStyle: transformMapStyle,
           center: start ? [start.lng, start.lat] : DEFAULT_CENTER,
           zoom: start ? PLACE_ZOOM : DEFAULT_ZOOM,
           locale: MAP_LOCALE,

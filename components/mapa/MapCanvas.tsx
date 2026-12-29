@@ -4,6 +4,7 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import { useEffect, useRef, useState } from "react";
 import type { GeoJSONSource, Map as MapLibreMap } from "maplibre-gl";
 import { currentMapStyle, DEFAULT_CENTER, DEFAULT_ZOOM, MAP_LOCALE, PLACE_ZOOM } from "@/lib/mapa/constants";
+import { transformMapStyle } from "@/lib/mapa/dark-palette";
 import { loadMapLibre } from "@/lib/mapa/maplibre";
 import type { MapPoint } from "@/lib/mapa/map-items";
 
@@ -124,6 +125,7 @@ export function MapCanvas({ points, selectedKey, focus, scope, onSelect }: MapCa
         const map = new maplibre.Map({
           container: containerRef.current,
           style: currentMapStyle(),
+          transformStyle: transformMapStyle,
           center: DEFAULT_CENTER,
           zoom: DEFAULT_ZOOM,
           maxPitch: 0,
