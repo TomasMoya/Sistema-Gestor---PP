@@ -2,8 +2,10 @@
 
 import { useState, type FormEvent } from "react";
 import { Button } from "./Button";
+import { ColorWheel } from "./ColorWheel";
 import { Field } from "./Field";
 import { Sheet } from "./Sheet";
+import { suggestColor } from "@/lib/color";
 import type { CreateCategoryInput } from "@/lib/repositories/categories-repository";
 import type { TipoCategoria } from "@/types/category";
 
@@ -17,12 +19,15 @@ interface CategoryFormSheetProps {
    * ese valor fuera de Finanzas).
    */
   showTipo?: boolean;
+  /** Colores de las categorías existentes: la nueva arranca en uno que no se confunda con ellos. */
+  usedColors?: (string | null)[];
 }
 
-/** Hoja para dar de alta una categoría nueva desde el selector de categoría de otro formulario (Tareas o Finanzas). */
-export function CategoryFormSheet({ onClose, onSubmit, showTipo = true }: CategoryFormSheetProps) {
+/** Hoja para dar de alta una categoría nueva desde el selector de categoría de otro formulario (Tareas, Finanzas o Eventos). */
+export function CategoryFormSheet({ onClose, onSubmit, showTipo = true, usedColors = [] }: CategoryFormSheetProps) {
   const [nombre, setNombre] = useState("");
   const [tipo, setTipo] = useState<TipoCategoria>("gasto");
+  const [color, setColor] = useState(() => suggestColor(usedColors));
   const [submitting, setSubmitting] = useState(false);
 
   async function handleSubmit(event: FormEvent) {
@@ -31,7 +36,7 @@ export function CategoryFormSheet({ onClose, onSubmit, showTipo = true }: Catego
     if (!nombre.trim()) return;
     setSubmitting(true);
     try {
-      await onSubmit({ nombre: nombre.trim(), tipo });
+      await onSubmit({ nombre: nombre.trim(), tipo, color });
     } finally {
       setSubmitting(false);
     }
@@ -75,6 +80,11 @@ export function CategoryFormSheet({ onClose, onSubmit, showTipo = true }: Catego
             </div>
           </Field>
         )}
+        <fieldset className="gp-field gp-fieldset">
+          <legend className="gp-field__label">Color</legend>
+          <ColorWheel value={color} onChange={setColor} />
+          <p className="gp-field__hint">Es el color de sus puntos en el Mapa y de sus gastos en Finanzas.</p>
+        </fieldset>
       </form>
     </Sheet>
   );

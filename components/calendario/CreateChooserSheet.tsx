@@ -10,6 +10,8 @@ export type CreateKind = "task" | "movement" | "event";
 interface CreateChooserSheetProps {
   onClose: () => void;
   onChoose: (kind: CreateKind) => void;
+  /** Limita las opciones (Mapa solo muestra tareas y eventos). */
+  kinds?: CreateKind[];
 }
 
 const OPTIONS: { kind: CreateKind; typeClass: string; icon: string; title: string; meta: string }[] = [
@@ -19,7 +21,9 @@ const OPTIONS: { kind: CreateKind; typeClass: string; icon: string; title: strin
 ];
 
 /** Primer paso del "+" de Calendario: elegir qué crear. Cada opción abre su propio formulario. */
-export function CreateChooserSheet({ onClose, onChoose }: CreateChooserSheetProps) {
+export function CreateChooserSheet({ onClose, onChoose, kinds }: CreateChooserSheetProps) {
+  const options = kinds ? OPTIONS.filter((option) => kinds.includes(option.kind)) : OPTIONS;
+
   return (
     <Sheet
       title="¿Qué querés crear?"
@@ -31,7 +35,7 @@ export function CreateChooserSheet({ onClose, onChoose }: CreateChooserSheetProp
       }
     >
       <ul className="gp-list gp-choice" aria-label="Tipo de elemento">
-        {OPTIONS.map((option) => (
+        {options.map((option) => (
           <li key={option.kind}>
             <button type="button" className={cn("gp-item", "gp-item--link", option.typeClass)} onClick={() => onChoose(option.kind)}>
               <span className="gp-item__lead" aria-hidden="true">

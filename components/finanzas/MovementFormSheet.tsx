@@ -83,7 +83,7 @@ export function MovementFormSheet({
   }
 
   if (addingCategory) {
-    return <CategoryFormSheet onClose={() => setAddingCategory(false)} onSubmit={handleCreateCategory} />;
+    return <CategoryFormSheet usedColors={categories.map((c) => c.color)} onClose={() => setAddingCategory(false)} onSubmit={handleCreateCategory} />;
   }
 
   return (

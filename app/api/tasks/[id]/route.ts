@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readLocationFields } from "@/lib/mapa/location";
 import { getAuthenticatedUser, getSupabaseServerClient, getUserGroupIds, ownOrGroupFilter } from "@/lib/supabase-server";
 import type { TaskUpdate } from "@/types/task";
 
@@ -45,6 +46,10 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   for (const campo of camposPermitidos) {
     if (campo in body) (update as Record<string, unknown>)[campo] = body[campo];
   }
+
+  const ubicacion = readLocationFields(body);
+  if ("error" in ubicacion) return NextResponse.json({ error: ubicacion.error }, { status: 400 });
+  Object.assign(update, ubicacion.fields);
 
   if (Object.keys(update).length === 0) {
     return NextResponse.json({ error: "No se envió ningún campo para actualizar" }, { status: 400 });

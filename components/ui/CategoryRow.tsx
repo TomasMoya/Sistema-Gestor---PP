@@ -1,4 +1,5 @@
 import { formatCurrency, formatPercent } from "@/lib/format";
+import { isHexColor, readableOn } from "@/lib/color";
 import { cn } from "@/lib/cn";
 import type { Coins } from "@/lib/coins/coin";
 import { Icon } from "./Icon";
@@ -7,7 +8,7 @@ import { ProgressBar } from "./ProgressBar";
 interface CategoryRowProps {
   name: string;
   icon: string;
-  colorVar: string; // ej. "var(--cat-home)"
+  colorVar: string; // "#a04a2c" o "var(--primary)"
   amount: number;
   /** Moneda en la que ya viene convertido `amount` (moneda base del usuario). */
   currency: Coins;
@@ -18,7 +19,7 @@ interface CategoryRowProps {
 export function CategoryRow({ name, icon, colorVar, amount, currency, share, onClick }: CategoryRowProps) {
   return (
     <li className={cn("gp-item", onClick && "gp-item--link")} onClick={onClick}>
-      <span className="gp-item__lead gp-cat__lead" style={{ background: colorVar }}>
+      <span className="gp-item__lead gp-cat__lead" style={{ background: colorVar, color: isHexColor(colorVar) ? readableOn(colorVar) : undefined }}>
         <Icon name={icon} />
       </span>
       <div className="gp-item__body">

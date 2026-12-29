@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { TaskDetailContent } from "./TaskDetailContent";
 import { TaskFormSheet, taskToFormInitial } from "./TaskFormSheet";
 import { getToday } from "@/lib/format";
+import { useLatestLoad } from "@/lib/hooks/useLatestLoad";
 import { categoriesRepository, type CreateCategoryInput } from "@/lib/repositories/categories-repository";
 import { tasksRepository } from "@/lib/repositories/tasks-repository";
 import type { Task } from "@/lib/types";
@@ -24,14 +25,17 @@ export function TaskDetailScreen({ id }: { id: string }) {
   const [error, setError] = useState(false);
   const [editing, setEditing] = useState(false);
 
+  const startLoad = useLatestLoad();
+
   async function load() {
+    const isLatest = startLoad();
     setError(false);
     setTask(undefined);
     try {
       const found = await tasksRepository.getTask(id);
-      setTask(found);
+      if (isLatest()) setTask(found);
     } catch {
-      setError(true);
+      if (isLatest()) setError(true);
     }
   }
 

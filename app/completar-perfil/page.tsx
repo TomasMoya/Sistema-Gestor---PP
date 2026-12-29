@@ -9,6 +9,7 @@ import { userDataRepository } from "@/lib/repositories/user-data-repository";
 export default function CompletarPerfilPage() {
   const router = useRouter();
   const [ready, setReady] = useState(false);
+  const [accountEmail, setAccountEmail] = useState("");
 
   // Sin sesión -> Bienvenida. Con sesión y perfil ya completo -> Hoy (esta pantalla aparece una sola vez).
   useEffect(() => {
@@ -21,6 +22,7 @@ export default function CompletarPerfilPage() {
         router.replace("/bienvenida");
         return;
       }
+      setAccountEmail(data.session.user.email ?? "");
       const perfil = await userDataRepository.getUserData();
       if (!active) return;
       if (perfil) {
@@ -55,5 +57,5 @@ export default function CompletarPerfilPage() {
   }
 
   if (!ready) return null;
-  return <CompletarPerfilScreen onSubmit={handleSubmit} onLogout={handleLogout} />;
+  return <CompletarPerfilScreen onSubmit={handleSubmit} onLogout={handleLogout} defaultEmail={accountEmail} />;
 }

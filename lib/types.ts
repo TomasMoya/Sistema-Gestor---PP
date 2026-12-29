@@ -7,6 +7,16 @@ export interface CategoryRef {
   id: string;
   name: string;
   icon: string;
+  /** Color CSS: el propio de la categoría (`#rrggbb`) o `var(--primary)` si es de una meta. */
+  colorVar: string;
+}
+
+/** Lugar de una tarea o evento. Tenerlo es lo que hace que aparezca en Mapa. */
+export interface GeoLocation {
+  /** Nombre a mostrar; vacío si el punto se marcó a mano sin ponerle nombre. */
+  label: string;
+  lat: number;
+  lng: number;
 }
 
 export interface Task {
@@ -18,6 +28,7 @@ export interface Task {
   /** Sustituye a la etiqueta de categoría en los metadatos cuando quiere decir algo más específico. */
   note?: string;
   amount?: number; // céntimos
+  location?: GeoLocation;
   done: boolean;
   /** Presente cuando la tarea también es un pago (es_pago): su id es el mismo que el de la tarea. */
   paymentId?: string;
@@ -70,7 +81,10 @@ export interface CalendarEventEntry {
   id: string;
   title: string;
   description?: string;
-  date: string; // ISO yyyy-mm-dd
+  /** ISO yyyy-mm-dd. Sin fecha, el evento se ve solo en Mapa. */
+  date?: string;
+  category?: CategoryRef;
+  location?: GeoLocation;
 }
 
 export type GoalIcon =

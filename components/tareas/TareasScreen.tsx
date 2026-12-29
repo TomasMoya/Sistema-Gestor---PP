@@ -16,9 +16,10 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Snackbar } from "@/components/ui/Snackbar";
 import { TaskItem } from "@/components/ui/TaskItem";
 import { TaskDetailContent } from "./TaskDetailContent";
-import { TaskFormSheet, taskToFormInitial } from "./TaskFormSheet";
+import { TaskFormSheet, taskToFormInitial, type TaskFormInput } from "./TaskFormSheet";
 import { formatHeadlineDate, getToday } from "@/lib/format";
 import { useIsExpanded } from "@/lib/hooks";
+import { useLatestLoad } from "@/lib/hooks/useLatestLoad";
 import { categoriesRepository, type CreateCategoryInput } from "@/lib/repositories/categories-repository";
 import { tasksRepository } from "@/lib/repositories/tasks-repository";
 import { countByPriority, groupTasks } from "@/lib/task-grouping";
@@ -50,17 +51,21 @@ export function TareasScreen() {
   const [snackbar, setSnackbar] = useState<SnackbarState | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
+  const startLoad = useLatestLoad();
+
   const load = useCallback(async () => {
+    const isLatest = startLoad();
     setError(false);
     setTasks(null);
     try {
       const data = await tasksRepository.listTasks();
+      if (!isLatest()) return;
       setTasks(data);
       setSelectedId((current) => current ?? groupTasks(data, TODAY).find((g) => g.key !== "done")?.tasks[0]?.id ?? null);
     } catch {
-      setError(true);
+      if (isLatest()) setError(true);
     }
-  }, []);
+  }, [startLoad]);
 
   useEffect(() => {
     // Patrón estándar de carga de datos (sincroniza con la API real), no estado derivado.
@@ -126,7 +131,7 @@ export function TareasScreen() {
   );
 
   const handleSubmitTaskForm = useCallback(
-    async (input: { title: string; dueDate?: string; priority: Priority; category?: string; amount?: number }) => {
+    async (input: TaskFormInput) => {
       if (formTarget !== "closed" && formTarget !== "create") {
         const updated = await tasksRepository.updateTask(formTarget.id, input);
         setTasks((prev) => (prev ? prev.map((t) => (t.id === updated.id ? updated : t)) : prev));

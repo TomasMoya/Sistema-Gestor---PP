@@ -1,6 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
+import { clearMapCache } from "@/lib/repositories/map-repository";
 import { getSupabaseBrowserClient } from "@/lib/supabase-browser";
 import { IconButton } from "./IconButton";
 
@@ -11,6 +12,7 @@ export function LogoutButton({ className }: { className?: string }) {
   async function handleLogout() {
     const supabase = getSupabaseBrowserClient();
     await supabase.auth.signOut();
+    clearMapCache();
     router.replace("/bienvenida");
   }
 

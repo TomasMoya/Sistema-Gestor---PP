@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useGroupContext } from "@/components/groups/GroupProvider";
 import { AppBar } from "@/components/ui/AppBar";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ErrorState } from "@/components/ui/ErrorState";
@@ -12,6 +13,7 @@ import { Snackbar } from "@/components/ui/Snackbar";
 import { MovementFormSheet, type MovementFormInput } from "./MovementFormSheet";
 import { MovementRow } from "./MovementRow";
 import { formatMonthYear, monthKeyToDate } from "@/lib/format";
+import { useLatestLoad } from "@/lib/hooks/useLatestLoad";
 import { categoriesRepository, type CreateCategoryInput } from "@/lib/repositories/categories-repository";
 import { financeRepository } from "@/lib/repositories/finance-repository";
 import type { Movement } from "@/lib/types";
@@ -42,28 +44,34 @@ function movementToFormInitial(movement: Movement): MovementFormInput {
 /** Gastos del mes divididos por categoría (§"Ver detalle"), cada uno editable/eliminable desde su menú ⋮. */
 export function MovementsScreen({ month }: MovementsScreenProps) {
   const router = useRouter();
+  const { activeGroupId } = useGroupContext();
   const [movements, setMovements] = useState<Movement[] | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [error, setError] = useState(false);
   const [editing, setEditing] = useState<Movement | null>(null);
   const [snackbar, setSnackbar] = useState<SnackbarState | null>(null);
 
+  const startLoad = useLatestLoad();
+
   const load = useCallback(async () => {
+    const isLatest = startLoad();
     setError(false);
     setMovements(null);
     try {
-      setMovements(await financeRepository.listMovements(month));
+      const data = await financeRepository.listMovements(month);
+      if (isLatest()) setMovements(data);
     } catch {
-      setError(true);
+      if (isLatest()) setError(true);
     }
-  }, [month]);
+  }, [month, startLoad]);
 
   useEffect(() => {
     // Patrón estándar de carga de datos (sincroniza con la API real), no estado derivado.
+    // `activeGroupId` fuerza la recarga al cambiar de contexto (`apiFetch` ya scopea la llamada sola).
     // eslint-disable-next-line react-hooks/set-state-in-effect
     load();
     categoriesRepository.listCategories().then(setCategories);
-  }, [load]);
+  }, [load, activeGroupId]);
 
   async function handleEditSubmit(input: MovementFormInput) {
     if (!editing) return;

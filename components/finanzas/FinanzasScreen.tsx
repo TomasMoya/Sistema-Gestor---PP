@@ -25,6 +25,7 @@ import { categoriesRepository, type CreateCategoryInput } from "@/lib/repositori
 import { financeRepository } from "@/lib/repositories/finance-repository";
 import { tasksRepository } from "@/lib/repositories/tasks-repository";
 import { useBaseCurrency } from "@/lib/hooks/useBaseCurrency";
+import { useLatestLoad } from "@/lib/hooks/useLatestLoad";
 import type { Coins } from "@/lib/coins/coin";
 import type { FinanceData } from "@/lib/types";
 import type { Category } from "@/types/category";
@@ -52,16 +53,19 @@ export function FinanzasScreen() {
   const [viewAvailableInCurrency, setViewAvailableInCurrency] = useState(false);
   const [snackbar, setSnackbar] = useState<string | null>(null);
 
+  const startLoad = useLatestLoad();
+
   const load = useCallback(async (targetMonth: string, currency: Coins) => {
+    const isLatest = startLoad();
     setError(false);
     setData(null);
     try {
       const result = await financeRepository.getMonthData(targetMonth, currency);
-      setData(result);
+      if (isLatest()) setData(result);
     } catch {
-      setError(true);
+      if (isLatest()) setError(true);
     }
-  }, []);
+  }, [startLoad]);
 
   useEffect(() => {
     if (!profileReady) return;

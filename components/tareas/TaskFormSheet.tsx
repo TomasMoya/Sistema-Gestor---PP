@@ -1,14 +1,16 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { LocationField } from "@/components/mapa/LocationField";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
 import { CategoryFormSheet } from "@/components/ui/CategoryFormSheet";
-import { Icon } from "@/components/ui/Icon";
+import { CategorySelect } from "@/components/ui/CategorySelect";
 import { Sheet } from "@/components/ui/Sheet";
+import { fromLocationDraft, isDraftIncomplete, toLocationDraft } from "@/lib/mapa/location-draft";
 import { PRIORITY_TAG } from "@/lib/priority";
 import type { CreateCategoryInput } from "@/lib/repositories/categories-repository";
-import type { Priority, Task } from "@/lib/types";
+import type { GeoLocation, Priority, Task } from "@/lib/types";
 import type { Category } from "@/types/category";
 
 export interface TaskFormInput {
@@ -17,6 +19,7 @@ export interface TaskFormInput {
   priority: Priority;
   category?: string;
   amount?: number;
+  location?: GeoLocation;
 }
 
 /** Precarga la hoja de edición con los valores actuales de la tarea. */
@@ -27,6 +30,7 @@ export function taskToFormInitial(task: Task): TaskFormInput {
     priority: task.priority,
     category: task.category?.id,
     amount: task.amount,
+    location: task.location,
   };
 }
 
@@ -50,6 +54,8 @@ export function TaskFormSheet({ categories, initial, defaultDate, onClose, onSub
   const [priority, setPriority] = useState<Priority>(initial?.priority ?? "medium");
   const [category, setCategory] = useState(initial?.category ?? "");
   const [amount, setAmount] = useState(initial?.amount != null ? (initial.amount / 100).toString().replace(".", ",") : "");
+  const [location, setLocation] = useState(() => toLocationDraft(initial?.location));
+  const [locationError, setLocationError] = useState<string>();
   const [addingCategory, setAddingCategory] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -63,6 +69,10 @@ export function TaskFormSheet({ categories, initial, defaultDate, onClose, onSub
     event.preventDefault();
     if (submitting) return;
     if (!title.trim()) return;
+    if (isDraftIncomplete(location)) {
+      setLocationError("Elegí un resultado de la búsqueda o marcá el punto en el mapa.");
+      return;
+    }
     setSubmitting(true);
     try {
       await onSubmit({
@@ -71,6 +81,7 @@ export function TaskFormSheet({ categories, initial, defaultDate, onClose, onSub
         priority,
         category: category || undefined,
         amount: amount ? Math.round(parseFloat(amount.replace(",", ".")) * 100) : undefined,
+        location: fromLocationDraft(location),
       });
     } finally {
       setSubmitting(false);
@@ -78,7 +89,14 @@ export function TaskFormSheet({ categories, initial, defaultDate, onClose, onSub
   }
 
   if (addingCategory) {
-    return <CategoryFormSheet showTipo={false} onClose={() => setAddingCategory(false)} onSubmit={handleCreateCategory} />;
+    return (
+      <CategoryFormSheet
+        showTipo={false}
+        usedColors={categories.map((c) => c.color)}
+        onClose={() => setAddingCategory(false)}
+        onSubmit={handleCreateCategory}
+      />
+    );
   }
 
   return (
@@ -119,35 +137,13 @@ export function TaskFormSheet({ categories, initial, defaultDate, onClose, onSub
             ))}
           </div>
         </Field>
-        <div style={{ display: "grid", gridTemplateColumns: "1fr auto", gap: "var(--space-3)" }}>
-          <Field label="Categoría" htmlFor="task-category">
-            <select
-              id="task-category"
-              className="gp-field__control"
-              value={category}
-              onChange={(event) => setCategory(event.target.value)}
-            >
-              <option value="">Sin categoría</option>
-              {categories.map((option) => (
-                <option key={option.id} value={option.id}>
-                  {option.nombre}
-                </option>
-              ))}
-            </select>
-          </Field>
-          <Field label="Agregar" htmlFor="task-category-add">
-            <button
-              id="task-category-add"
-              type="button"
-              className="gp-field__control"
-              aria-label="Nueva categoría"
-              style={{ display: "flex", alignItems: "center", justifyContent: "center", width: "var(--touch-target)" }}
-              onClick={() => setAddingCategory(true)}
-            >
-              <Icon name="add" />
-            </button>
-          </Field>
-        </div>
+        <CategorySelect
+          id="task-category"
+          categories={categories}
+          value={category}
+          onChange={setCategory}
+          onAdd={() => setAddingCategory(true)}
+        />
         <Field label="Importe (opcional)" htmlFor="task-amount">
           <input
             id="task-amount"
@@ -161,6 +157,15 @@ export function TaskFormSheet({ categories, initial, defaultDate, onClose, onSub
             placeholder="0,00"
           />
         </Field>
+        <LocationField
+          draft={location}
+          onChange={(draft) => {
+            setLocation(draft);
+            setLocationError(undefined);
+          }}
+          hint="Si la agregás, vas a ver esta tarea como un punto en el Mapa."
+          error={locationError}
+        />
       </form>
     </Sheet>
   );

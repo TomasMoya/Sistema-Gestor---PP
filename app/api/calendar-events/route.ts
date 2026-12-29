@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readLocationFields } from "@/lib/mapa/location";
 import { getAuthenticatedUser, getSupabaseServerClient, getUserGroupIds } from "@/lib/supabase-server";
 import type { CalendarEventInsert } from "@/types/calendar-event";
 
@@ -41,8 +42,13 @@ export async function POST(request: NextRequest) {
   const supabase = getSupabaseServerClient();
   const body = await request.json();
 
-  if (!body.titulo || !body.fecha) {
-    return NextResponse.json({ error: "titulo y fecha son obligatorios" }, { status: 400 });
+  if (!body.titulo) {
+    return NextResponse.json({ error: "titulo es obligatorio" }, { status: 400 });
+  }
+  const ubicacion = readLocationFields(body);
+  if ("error" in ubicacion) return NextResponse.json({ error: ubicacion.error }, { status: 400 });
+  if (!body.fecha && ubicacion.fields.latitud == null) {
+    return NextResponse.json({ error: "El evento necesita una fecha o una ubicación" }, { status: 400 });
   }
 
   const groupId = body.group_id ?? null;
@@ -57,7 +63,9 @@ export async function POST(request: NextRequest) {
     user_id: user.id,
     titulo: body.titulo,
     descripcion: body.descripcion ?? null,
-    fecha: body.fecha,
+    fecha: body.fecha || null,
+    category_id: body.category_id ?? null,
+    ...ubicacion.fields,
     group_id: groupId,
   };
 

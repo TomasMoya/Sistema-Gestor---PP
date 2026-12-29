@@ -8,6 +8,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Snackbar } from "@/components/ui/Snackbar";
 import { formatCurrency } from "@/lib/format";
+import { useLatestLoad } from "@/lib/hooks/useLatestLoad";
 import { financeRepository } from "@/lib/repositories/finance-repository";
 import { savingsGoalsRepository } from "@/lib/repositories/savings-goals-repository";
 import type { SavingsGoal } from "@/lib/types";
@@ -22,16 +23,19 @@ export function GoalDetailScreen({ id }: { id: string }) {
   const [depositOpen, setDepositOpen] = useState(false);
   const [snackbar, setSnackbar] = useState<{ message: string; actionLabel?: string; onAction?: () => void } | null>(null);
 
+  const startLoad = useLatestLoad();
+
   const load = useCallback(async () => {
+    const isLatest = startLoad();
     setError(false);
     setGoal(undefined);
     try {
       const found = await savingsGoalsRepository.getGoal(id);
-      setGoal(found);
+      if (isLatest()) setGoal(found);
     } catch {
-      setError(true);
+      if (isLatest()) setError(true);
     }
-  }, [id]);
+  }, [id, startLoad]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

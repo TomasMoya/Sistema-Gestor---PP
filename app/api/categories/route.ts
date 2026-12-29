@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedUser, getSupabaseServerClient, getUserGroupIds } from "@/lib/supabase-server";
+import { isHexColor } from "@/lib/color";
 import type { CategoryInsert } from "@/types/category";
 
 export async function GET(request: NextRequest) {
@@ -49,6 +50,11 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "nombre y tipo son obligatorios" }, { status: 400 });
   }
 
+  const color = body.color ?? null;
+  if (color !== null && !isHexColor(color)) {
+    return NextResponse.json({ error: "color debe tener el formato #rrggbb" }, { status: 400 });
+  }
+
   const groupId = body.group_id ?? null;
   if (groupId) {
     const groupIds = await getUserGroupIds(supabase, user.id);
@@ -62,6 +68,7 @@ export async function POST(request: NextRequest) {
     nombre: body.nombre,
     tipo: body.tipo,
     icono: body.icono ?? null,
+    color,
     savings_goal_id: body.savings_goal_id ?? null,
     group_id: groupId,
   };

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { readLocationFields } from "@/lib/mapa/location";
 import { getAuthenticatedUser, getSupabaseServerClient, getUserGroupIds } from "@/lib/supabase-server";
 import type { TaskInsert } from "@/types/task";
 
@@ -46,6 +47,9 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "titulo es obligatorio" }, { status: 400 });
   }
 
+  const ubicacion = readLocationFields(body);
+  if ("error" in ubicacion) return NextResponse.json({ error: ubicacion.error }, { status: 400 });
+
   const groupId = body.group_id ?? null;
   if (groupId) {
     const groupIds = await getUserGroupIds(supabase, user.id);
@@ -65,6 +69,7 @@ export async function POST(request: NextRequest) {
     estado: body.estado ?? "pendiente",
     recordatorio: body.recordatorio ?? null,
     es_pago: body.es_pago ?? false,
+    ...ubicacion.fields,
     group_id: groupId,
   };
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useGroupContext } from "@/components/groups/GroupProvider";
 import { Button } from "@/components/ui/Button";
@@ -13,6 +13,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { Snackbar } from "@/components/ui/Snackbar";
 import { convertTotal, formatCurrency } from "@/lib/format";
 import { useBaseCurrency } from "@/lib/hooks/useBaseCurrency";
+import { useLatestLoad } from "@/lib/hooks/useLatestLoad";
 import { useIsExpanded } from "@/lib/hooks";
 import { financeRepository } from "@/lib/repositories/finance-repository";
 import { savingsGoalsRepository, type CreateSavingsGoalInput } from "@/lib/repositories/savings-goals-repository";
@@ -39,15 +40,19 @@ export function MetasScreen() {
   const [snackbar, setSnackbar] = useState<SnackbarState | null>(null);
   const [totals, setTotals] = useState<{ saved: number; target: number } | null>(null);
 
+  const startLoad = useLatestLoad();
+
   const load = useCallback(async () => {
+    const isLatest = startLoad();
     setError(false);
     setGoals(null);
     try {
-      setGoals(await savingsGoalsRepository.listGoals());
+      const data = await savingsGoalsRepository.listGoals();
+      if (isLatest()) setGoals(data);
     } catch {
-      setError(true);
+      if (isLatest()) setError(true);
     }
-  }, []);
+  }, [startLoad]);
 
   useEffect(() => {
     // `activeGroupId` fuerza la recarga al cambiar de contexto en el switcher de navegación
@@ -96,14 +101,30 @@ export function MetasScreen() {
 
   // En escritorio, el detalle completo (con depósitos) se carga aparte al seleccionar una meta.
   const [detail, setDetail] = useState<SavingsGoal | null>(null);
+  const selectedIdRef = useRef(selectedId);
+  useEffect(() => {
+    selectedIdRef.current = selectedId;
+  }, [selectedId]);
+  const startDetailLoad = useLatestLoad();
+  const loadDetail = useCallback(
+    async (id: string) => {
+      const isLatest = startDetailLoad();
+      const found = await savingsGoalsRepository.getGoal(id);
+      if (isLatest()) setDetail(found);
+    },
+    [startDetailLoad],
+  );
+  // Mientras llega el detalle se usa la meta de la lista, nunca el detalle de la que estaba antes:
+  // "Depositar" actúa sobre la meta que se muestra.
+  const shownGoal = selectedGoal && detail?.id === selectedGoal.id ? detail : selectedGoal;
   useEffect(() => {
     if (!isExpanded || !selectedId) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setDetail(null);
       return;
     }
-    savingsGoalsRepository.getGoal(selectedId).then(setDetail);
-  }, [isExpanded, selectedId]);
+    loadDetail(selectedId);
+  }, [isExpanded, selectedId, loadDetail]);
 
   function handleOpen(goal: SavingsGoal) {
     if (isExpanded) setSelectedId(goal.id);
@@ -122,7 +143,7 @@ export function MetasScreen() {
     if (!depositTarget) return;
     const { goal: updated, depositId } = await savingsGoalsRepository.createDeposit(depositTarget.id, amount);
     setGoals((prev) => (prev ? prev.map((g) => (g.id === updated.id ? updated : g)) : prev));
-    if (detail?.id === updated.id) savingsGoalsRepository.getGoal(updated.id).then(setDetail);
+    if (selectedId === updated.id) loadDetail(updated.id);
     setDepositTarget(null);
     setSnackbar({
       message: `Depositaste ${formatCurrency(amount, depositTarget.currency)} en "${depositTarget.name}".`,
@@ -130,7 +151,8 @@ export function MetasScreen() {
       onAction: async () => {
         await financeRepository.deleteMovement(depositId);
         load();
-        if (detail?.id === updated.id) savingsGoalsRepository.getGoal(updated.id).then(setDetail);
+        // Con el valor actual: entre el depósito y "Deshacer" se pudo haber elegido otra meta.
+        if (selectedIdRef.current === updated.id) loadDetail(updated.id);
       },
     });
   }
@@ -176,8 +198,8 @@ export function MetasScreen() {
 
           <aside className="gp-card gp-desk-only" aria-label="Detalle de la meta">
             <div className="gp-detail">
-              {selectedGoal ? (
-                <GoalDetailContent goal={detail ?? selectedGoal} onDeposit={() => setDepositTarget(detail ?? selectedGoal)} />
+              {shownGoal ? (
+                <GoalDetailContent goal={shownGoal} onDeposit={() => setDepositTarget(shownGoal)} />
               ) : (
                 <p className="gp-item__meta">Selecciona una meta para ver el detalle.</p>
               )}

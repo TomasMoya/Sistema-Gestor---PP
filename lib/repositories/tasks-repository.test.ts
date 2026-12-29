@@ -10,7 +10,7 @@ vi.mock("../supabase-browser", () => ({
 }));
 
 const CATEGORIES: Category[] = [
-  { id: "c1", user_id: "u1", nombre: "Hogar", tipo: "gasto", icono: "home", savings_goal_id: null, group_id: null, created_at: "2026-01-01" },
+  { id: "c1", user_id: "u1", nombre: "Hogar", tipo: "gasto", icono: "home", color: "#775930", savings_goal_id: null, group_id: null, created_at: "2026-01-01" },
 ];
 
 function dbTask(overrides: Partial<DbTask> = {}): DbTask {
@@ -26,6 +26,9 @@ function dbTask(overrides: Partial<DbTask> = {}): DbTask {
     estado: "pendiente",
     recordatorio: null,
     es_pago: false,
+    ubicacion: null,
+    latitud: null,
+    longitud: null,
     eliminado: false,
     group_id: null,
     created_at: "2026-01-01",
@@ -62,7 +65,7 @@ describe("tasksRepository — mapeo DB ↔ UI", () => {
     const [task] = await tasksRepository.listTasks();
     expect(task.priority).toBe("high");
     expect(task.done).toBe(true);
-    expect(task.category).toEqual({ id: "c1", name: "Hogar", icon: "home", colorVar: "var(--cat-home)" });
+    expect(task.category).toEqual({ id: "c1", name: "Hogar", icon: "home", colorVar: "#775930" });
     expect(task.amount).toBe(12000);
     expect(task.paymentId).toBe("t1");
   });
@@ -117,5 +120,19 @@ describe("tasksRepository — crear tarea", () => {
     const sentBody = JSON.parse((init as RequestInit).body as string);
     expect(sentBody).toMatchObject({ prioridad: "alta", es_pago: true, costo_previsto: 50 });
     expect(sentBody.user_id).toBeUndefined();
+  });
+
+  it("manda la ubicación en columnas y la lee de vuelta; sin ubicación manda null para poder quitarla", async () => {
+    const fetchMock = mockFetch({ post: (_url, body) => jsonResponse(dbTask(body as Partial<DbTask>)) });
+    vi.stubGlobal("fetch", fetchMock);
+
+    const location = { label: "Obelisco", lat: -34.6037, lng: -58.3816 };
+    const created = await tasksRepository.createTask({ title: "CV", priority: "low", location });
+    expect(created.location).toEqual(location);
+
+    await tasksRepository.createTask({ title: "CV", priority: "low" });
+    const bodies = fetchMock.mock.calls.filter(([, init]) => init?.method === "POST").map(([, init]) => JSON.parse(init!.body as string));
+    expect(bodies[0]).toMatchObject({ ubicacion: "Obelisco", latitud: -34.6037, longitud: -58.3816 });
+    expect(bodies[1]).toMatchObject({ ubicacion: null, latitud: null, longitud: null });
   });
 });

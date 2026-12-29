@@ -1,10 +1,11 @@
 import { addDays, toISODate } from "../format";
 import { apiFetch } from "../supabase-browser";
 import { fetchCategoryMap } from "./categories-repository";
-import type { CategoryRef, Priority, Task } from "../types";
+import { locationFromDb, locationToDb } from "../mapa/location";
+import type { CategoryRef, GeoLocation, Priority, Task } from "../types";
 import type { Task as DbTask } from "@/types/task";
 
-type CategoryMap = Map<string, CategoryRef & { colorVar: string }>;
+type CategoryMap = Map<string, CategoryRef>;
 
 export interface CreateTaskInput {
   title: string;
@@ -13,6 +14,7 @@ export interface CreateTaskInput {
   /** Id de una fila de `categories`. */
   category?: string;
   amount?: number; // céntimos
+  location?: GeoLocation;
 }
 
 /**
@@ -43,6 +45,7 @@ function toTask(row: DbTask, categoryMap: CategoryMap): Task {
     category: row.category_id ? categoryMap.get(row.category_id) : undefined,
     note: row.nota ?? undefined,
     amount: row.costo_previsto != null ? Math.round(row.costo_previsto * 100) : undefined,
+    location: locationFromDb(row),
     done: row.estado === "hecho",
     paymentId: row.es_pago ? row.id : undefined,
   };
@@ -63,6 +66,7 @@ function taskInputToDbFields(input: CreateTaskInput) {
     category_id: input.category ?? null,
     costo_previsto: input.amount != null ? input.amount / 100 : null,
     es_pago: input.amount != null,
+    ...locationToDb(input.location),
   };
 }
 

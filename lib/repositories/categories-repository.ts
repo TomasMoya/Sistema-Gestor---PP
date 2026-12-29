@@ -1,19 +1,20 @@
+import { DEFAULT_CATEGORY_COLOR } from "../category-color";
 import { apiFetch } from "../supabase-browser";
 import type { CategoryRef } from "../types";
 import type { Category, TipoCategoria } from "@/types/category";
 
-/** Solo hay 4 tokens de color de categoría en el sistema de diseño (§tokens.css): se ciclan por índice. */
-const CATEGORY_COLOR_VARS = ["var(--cat-home)", "var(--cat-leisure)", "var(--cat-food)", "var(--cat-transport)"];
 const DEFAULT_CATEGORY_ICON = "label";
 
 export interface CreateCategoryInput {
   nombre: string;
   tipo: TipoCategoria;
   icono?: string | null;
+  /** `#rrggbb` */
+  color?: string;
 }
 
 function categoryInputToDbFields(input: CreateCategoryInput) {
-  return { nombre: input.nombre, tipo: input.tipo, icono: input.icono ?? null };
+  return { nombre: input.nombre, tipo: input.tipo, icono: input.icono ?? null, color: input.color ?? null };
 }
 
 export interface CategoriesRepository {
@@ -40,22 +41,19 @@ export const categoriesRepository: CategoriesRepository = {
 };
 
 /**
- * Mapa id -> CategoryRef (nombre/icono resueltos, color cíclico), para denormalizar en tareas y
+ * Mapa id -> CategoryRef (nombre, icono y color resueltos), para denormalizar en tareas, eventos y
  * gastos. Incluye las categorías de metas de ahorro (para resolver los depósitos en "Gastos por
- * categoría"), pero con un color fijo (`--primary`) en vez de ciclar junto a las categorías
- * normales: así agregar una meta no corre el color del resto.
+ * categoría"), que no tienen color propio y usan `--primary`.
  */
-export async function fetchCategoryMap(): Promise<Map<string, CategoryRef & { colorVar: string }>> {
+export async function fetchCategoryMap(): Promise<Map<string, CategoryRef>> {
   const categories = await categoriesRepository.listCategories({ includeGoals: true });
-  const map = new Map<string, CategoryRef & { colorVar: string }>();
-  let colorIndex = 0;
+  const map = new Map<string, CategoryRef>();
   for (const category of categories) {
-    const isGoal = category.savings_goal_id != null;
     map.set(category.id, {
       id: category.id,
       name: category.nombre,
       icon: category.icono ?? DEFAULT_CATEGORY_ICON,
-      colorVar: isGoal ? "var(--primary)" : CATEGORY_COLOR_VARS[colorIndex++ % CATEGORY_COLOR_VARS.length],
+      colorVar: category.savings_goal_id != null ? "var(--primary)" : (category.color ?? DEFAULT_CATEGORY_COLOR),
     });
   }
   return map;

@@ -28,13 +28,14 @@ import { categoriesRepository, type CreateCategoryInput } from "@/lib/repositori
 import { financeRepository } from "@/lib/repositories/finance-repository";
 import { tasksRepository } from "@/lib/repositories/tasks-repository";
 import { useBaseCurrency } from "@/lib/hooks/useBaseCurrency";
+import { useLatestLoad } from "@/lib/hooks/useLatestLoad";
 import type { CalendarEventEntry, Movement, Task } from "@/lib/types";
 import type { Category } from "@/types/category";
 import { CalendarMonth } from "./CalendarMonth";
 import { CalendarWeek } from "./CalendarWeek";
 import { CreateChooserSheet, type CreateKind } from "./CreateChooserSheet";
 import { DayAgenda } from "./DayAgenda";
-import { EventFormSheet } from "./EventFormSheet";
+import { EventFormSheet, eventToFormInitial } from "./EventFormSheet";
 import { UpcomingDaysList } from "./UpcomingDaysList";
 
 const TODAY = getToday();
@@ -64,7 +65,10 @@ export function CalendarioScreen() {
   const { currency: baseCurrency } = useBaseCurrency();
   const [view, setView] = useState<CalendarView>("mes");
 
+  const startLoad = useLatestLoad();
+
   const load = useCallback(async () => {
+    const isLatest = startLoad();
     setError(false);
     setTasks(null);
     setMovements(null);
@@ -75,13 +79,14 @@ export function CalendarioScreen() {
         financeRepository.listCalendarMovements(),
         calendarEventsRepository.listEvents(),
       ]);
+      if (!isLatest()) return;
       setTasks(taskData);
       setMovements(movementData);
       setEvents(eventData);
     } catch {
-      setError(true);
+      if (isLatest()) setError(true);
     }
-  }, []);
+  }, [startLoad]);
 
   useEffect(() => {
     // `activeGroupId` fuerza la recarga al cambiar de contexto en el switcher de navegación
@@ -169,7 +174,7 @@ export function CalendarioScreen() {
     const created = await calendarEventsRepository.createEvent(input);
     setEvents((prev) => (prev ? [...prev, created] : [created]));
     setCreateStep("closed");
-    setSnackbar({ message: "Evento añadido" });
+    setSnackbar({ message: created.date ? "Evento añadido" : "Evento añadido: sin fecha, se ve solo en el Mapa" });
   }
 
   function handleEditEvent(id: string) {
@@ -181,7 +186,7 @@ export function CalendarioScreen() {
     const updated = await calendarEventsRepository.updateEvent(editingEvent.id, input);
     setEvents((prev) => (prev ? prev.map((event) => (event.id === updated.id ? updated : event)) : prev));
     setEditingEvent(null);
-    setSnackbar({ message: "Evento actualizado" });
+    setSnackbar({ message: updated.date ? "Evento actualizado" : "Evento actualizado: sin fecha, se ve solo en el Mapa" });
   }
 
   async function handleDeleteEvent(id: string) {
@@ -332,14 +337,23 @@ export function CalendarioScreen() {
         />
       )}
 
-      {createStep === "event" && <EventFormSheet defaultDate={selectedDate} onClose={closeCreate} onSubmit={handleCreateEvent} />}
+      {createStep === "event" && (
+        <EventFormSheet
+          categories={categories}
+          defaultDate={selectedDate}
+          onClose={closeCreate}
+          onSubmit={handleCreateEvent}
+          onCreateCategory={handleCreateCategory}
+        />
+      )}
 
       {editingEvent && (
         <EventFormSheet
-          initial={editingEvent}
-          defaultDate={editingEvent.date}
+          categories={categories}
+          initial={eventToFormInitial(editingEvent)}
           onClose={() => setEditingEvent(null)}
           onSubmit={handleUpdateEvent}
+          onCreateCategory={handleCreateCategory}
         />
       )}
 

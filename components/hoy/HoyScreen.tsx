@@ -37,6 +37,7 @@ import { financeRepository } from "@/lib/repositories/finance-repository";
 import { groupsRepository } from "@/lib/repositories/groups-repository";
 import { tasksRepository } from "@/lib/repositories/tasks-repository";
 import { useBaseCurrency } from "@/lib/hooks/useBaseCurrency";
+import { useLatestLoad } from "@/lib/hooks/useLatestLoad";
 import type { CalendarEventEntry, FinanceData, Movement, Task } from "@/lib/types";
 import type { Category } from "@/types/category";
 
@@ -66,7 +67,11 @@ export function HoyScreen() {
   const [profileOpen, setProfileOpen] = useState(false);
   const [snackbar, setSnackbar] = useState<SnackbarState | null>(null);
 
+  const startLoad = useLatestLoad();
+  const startMonthLoad = useLatestLoad();
+
   const load = useCallback(async () => {
+    const isLatest = startLoad();
     setError(false);
     setTasks(null);
     setMovements(null);
@@ -77,13 +82,14 @@ export function HoyScreen() {
         financeRepository.listMovementsForDate(TODAY_ISO),
         calendarEventsRepository.listEvents(),
       ]);
+      if (!isLatest()) return;
       setTasks(taskData);
       setMovements(movementData);
       setEvents(eventData);
     } catch {
-      setError(true);
+      if (isLatest()) setError(true);
     }
-  }, []);
+  }, [startLoad]);
 
   useEffect(() => {
     // `activeGroupId` fuerza la recarga al cambiar de contexto (`apiFetch` ya scopea la llamada sola).
@@ -96,13 +102,15 @@ export function HoyScreen() {
   }, [activeGroupId]);
 
   const loadMonthSummary = useCallback(async (targetMonth: string) => {
+    const isLatest = startMonthLoad();
     setMonthData(null);
     try {
-      setMonthData(await financeRepository.getMonthData(targetMonth, baseCurrency));
+      const summary = await financeRepository.getMonthData(targetMonth, baseCurrency);
+      if (isLatest()) setMonthData(summary);
     } catch {
-      setMonthData(null);
+      if (isLatest()) setMonthData(null);
     }
-  }, [baseCurrency]);
+  }, [baseCurrency, startMonthLoad]);
 
   useEffect(() => {
     if (!profileReady) return;
@@ -146,7 +154,7 @@ export function HoyScreen() {
   async function handleCreateEvent(input: CreateCalendarEventInput) {
     await calendarEventsRepository.createEvent(input);
     setCreateStep("closed");
-    setSnackbar({ message: "Evento añadido" });
+    setSnackbar({ message: input.date ? "Evento añadido" : "Evento añadido: sin fecha, se ve solo en el Mapa" });
     load();
   }
 
@@ -328,7 +336,15 @@ export function HoyScreen() {
         />
       )}
 
-      {createStep === "event" && <EventFormSheet defaultDate={TODAY_ISO} onClose={closeCreate} onSubmit={handleCreateEvent} />}
+      {createStep === "event" && (
+        <EventFormSheet
+          categories={categories}
+          defaultDate={TODAY_ISO}
+          onClose={closeCreate}
+          onSubmit={handleCreateEvent}
+          onCreateCategory={handleCreateCategory}
+        />
+      )}
 
       {renderDetail()}
 

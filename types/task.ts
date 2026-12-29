@@ -13,6 +13,10 @@ export interface Task {
   estado: EstadoTarea;
   recordatorio: string | null;
   es_pago: boolean;
+  /** Nombre del lugar; puede faltar aunque haya coordenadas (punto marcado a mano). */
+  ubicacion: string | null;
+  latitud: number | null;
+  longitud: number | null;
   eliminado: boolean;
   /** No nulo cuando esta tarea está compartida con un grupo de gestión. */
   group_id: string | null;
@@ -20,11 +24,11 @@ export interface Task {
 }
 
 export type TaskInsert = Pick<Task, "user_id" | "titulo"> &
-  Partial<Pick<Task, "category_id" | "nota" | "fecha_vencimiento" | "costo_previsto" | "prioridad" | "estado" | "recordatorio" | "es_pago" | "group_id">>;
+  Partial<Pick<Task, "category_id" | "nota" | "fecha_vencimiento" | "costo_previsto" | "prioridad" | "estado" | "recordatorio" | "es_pago" | "ubicacion" | "latitud" | "longitud" | "group_id">>;
 
 export type TaskUpdate = Partial<
   Pick<
     Task,
-    "category_id" | "titulo" | "nota" | "fecha_vencimiento" | "costo_previsto" | "prioridad" | "estado" | "recordatorio" | "es_pago" | "eliminado"
+    "category_id" | "titulo" | "nota" | "fecha_vencimiento" | "costo_previsto" | "prioridad" | "estado" | "recordatorio" | "es_pago" | "ubicacion" | "latitud" | "longitud" | "eliminado"
   >
 >;

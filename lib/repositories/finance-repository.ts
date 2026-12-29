@@ -58,7 +58,7 @@ function movementInputToDbFields(input: CreateMovementInput) {
   };
 }
 
-function toMovement(row: DbTransaction, categoryMap: Map<string, CategoryRef & { colorVar: string }>): Movement {
+function toMovement(row: DbTransaction, categoryMap: Map<string, CategoryRef>): Movement {
   return {
     id: row.id,
     amount: Math.round(row.monto * 100),

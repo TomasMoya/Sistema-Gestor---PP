@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Tag } from "@/components/ui/Tag";
 import { formatCurrency, formatLongDate, formatRelativeSoon } from "@/lib/format";
+import { locationLabel } from "@/lib/mapa/location";
 import { PRIORITY_TAG } from "@/lib/priority";
 import type { Task } from "@/lib/types";
 
@@ -11,11 +12,13 @@ interface TaskDetailContentProps {
   today: Date;
   onToggleDone?: () => void;
   onEdit?: () => void;
+  /** Si se pasa, agrega "Eliminar" (en Tareas esa acción vive en el menú de la fila). */
+  onDelete?: () => void;
   /** Vista de solo lectura (p. ej. desde Hoy): oculta "Marcar hecha"/"Editar". */
   readOnly?: boolean;
 }
 
-export function TaskDetailContent({ task, today, onToggleDone, onEdit, readOnly }: TaskDetailContentProps) {
+export function TaskDetailContent({ task, today, onToggleDone, onEdit, onDelete, readOnly }: TaskDetailContentProps) {
   const soon = task.dueDate ? formatRelativeSoon(task.dueDate, today) : null;
   const priority = PRIORITY_TAG[task.priority];
 
@@ -53,6 +56,15 @@ export function TaskDetailContent({ task, today, onToggleDone, onEdit, readOnly 
             <dd className="gp-num">{formatCurrency(task.amount)}</dd>
           </>
         )}
+        {task.location && (
+          <>
+            <dt>
+              <Icon name="location_on" />
+              Ubicación
+            </dt>
+            <dd>{locationLabel(task.location)}</dd>
+          </>
+        )}
       </dl>
       {task.paymentId && (
         <Link href="/finanzas" className="gp-link-tile">
@@ -71,6 +83,11 @@ export function TaskDetailContent({ task, today, onToggleDone, onEdit, readOnly 
           <Button variant="outlined" icon="edit" onClick={onEdit}>
             Editar
           </Button>
+          {onDelete && (
+            <Button variant="text" icon="delete" onClick={onDelete}>
+              Eliminar
+            </Button>
+          )}
         </div>
       )}
     </>

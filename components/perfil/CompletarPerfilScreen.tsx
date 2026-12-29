@@ -24,15 +24,17 @@ export interface RegistroUsuario {
 interface CompletarPerfilScreenProps {
   onSubmit: (data: RegistroUsuario) => Promise<void>;
   onLogout: () => void;
+  /** Email ya confirmado de la cuenta (Supabase Auth); precarga el campo para no pedirlo de nuevo. */
+  defaultEmail?: string;
 }
 
 const DEFAULT_CELULAR_CODIGO = "54";
 
 /** Pantalla "Completa tu perfil": aparece una sola vez, después del primer login, cuando falta el onboarding. */
-export function CompletarPerfilScreen({ onSubmit, onLogout }: CompletarPerfilScreenProps) {
+export function CompletarPerfilScreen({ onSubmit, onLogout, defaultEmail }: CompletarPerfilScreenProps) {
   const [nombre, setNombre] = useState("");
   const [apellido, setApellido] = useState("");
-  const [email, setEmail] = useState("");
+  const [email, setEmail] = useState(defaultEmail ?? "");
   const [celularCodigo, setCelularCodigo] = useState(DEFAULT_CELULAR_CODIGO);
   const [celularNumero, setCelularNumero] = useState("");
   const [pais, setPais] = useState("");

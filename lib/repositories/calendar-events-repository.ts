@@ -1,15 +1,22 @@
 import { apiFetch } from "../supabase-browser";
-import type { CalendarEventEntry } from "../types";
+import { locationFromDb, locationToDb } from "../mapa/location";
+import { fetchCategoryMap } from "./categories-repository";
+import type { CalendarEventEntry, CategoryRef, GeoLocation } from "../types";
 import type { CalendarEvent as DbCalendarEvent } from "@/types/calendar-event";
 
 export interface CreateCalendarEventInput {
   title: string;
   description?: string;
-  date: string; // yyyy-mm-dd
+  /** yyyy-mm-dd. Opcional si hay ubicación: tiene que estar al menos una de las dos. */
+  date?: string;
+  /** Id de una fila de `categories`. */
+  category?: string;
+  location?: GeoLocation;
 }
 
 export interface CalendarEventsRepository {
   listEvents(): Promise<CalendarEventEntry[]>;
+  getEvent(id: string): Promise<CalendarEventEntry | null>;
   createEvent(input: CreateCalendarEventInput): Promise<CalendarEventEntry>;
   updateEvent(id: string, input: CreateCalendarEventInput): Promise<CalendarEventEntry>;
   deleteEvent(id: string): Promise<void>;
@@ -17,24 +24,43 @@ export interface CalendarEventsRepository {
 }
 
 function eventInputToDbFields(input: CreateCalendarEventInput) {
-  return { titulo: input.title, descripcion: input.description ?? null, fecha: input.date };
+  return {
+    titulo: input.title,
+    descripcion: input.description ?? null,
+    fecha: input.date ?? null,
+    category_id: input.category ?? null,
+    ...locationToDb(input.location),
+  };
 }
 
-function toCalendarEvent(row: DbCalendarEvent): CalendarEventEntry {
+function toCalendarEvent(row: DbCalendarEvent, categoryMap: Map<string, CategoryRef>): CalendarEventEntry {
   return {
     id: row.id,
     title: row.titulo,
     description: row.descripcion ?? undefined,
-    date: row.fecha,
+    date: row.fecha ?? undefined,
+    category: row.category_id ? categoryMap.get(row.category_id) : undefined,
+    location: locationFromDb(row),
   };
+}
+
+async function parseEventResponse(res: Response): Promise<CalendarEventEntry> {
+  const [row, categoryMap] = await Promise.all([res.json() as Promise<DbCalendarEvent>, fetchCategoryMap()]);
+  return toCalendarEvent(row, categoryMap);
 }
 
 export const calendarEventsRepository: CalendarEventsRepository = {
   async listEvents() {
-    const res = await apiFetch("/api/calendar-events");
+    const [res, categoryMap] = await Promise.all([apiFetch("/api/calendar-events"), fetchCategoryMap()]);
     if (!res.ok) throw new Error("No se pudieron cargar los eventos");
     const rows: DbCalendarEvent[] = await res.json();
-    return rows.map(toCalendarEvent);
+    return rows.map((row) => toCalendarEvent(row, categoryMap));
+  },
+  async getEvent(id) {
+    const res = await apiFetch(`/api/calendar-events/${id}`);
+    if (res.status === 404) return null;
+    if (!res.ok) throw new Error("No se pudo cargar el evento");
+    return parseEventResponse(res);
   },
   async createEvent(input) {
     const res = await apiFetch("/api/calendar-events", {
@@ -43,7 +69,7 @@ export const calendarEventsRepository: CalendarEventsRepository = {
       body: JSON.stringify(eventInputToDbFields(input)),
     });
     if (!res.ok) throw new Error("No se pudo guardar el evento");
-    return toCalendarEvent(await res.json());
+    return parseEventResponse(res);
   },
   async updateEvent(id, input) {
     const res = await apiFetch(`/api/calendar-events/${id}`, {
@@ -52,7 +78,7 @@ export const calendarEventsRepository: CalendarEventsRepository = {
       body: JSON.stringify(eventInputToDbFields(input)),
     });
     if (!res.ok) throw new Error("No se pudo guardar el evento");
-    return toCalendarEvent(await res.json());
+    return parseEventResponse(res);
   },
   async deleteEvent(id) {
     const res = await apiFetch(`/api/calendar-events/${id}`, { method: "DELETE" });
@@ -65,6 +91,6 @@ export const calendarEventsRepository: CalendarEventsRepository = {
       body: JSON.stringify({ eliminado: false }),
     });
     if (!res.ok) throw new Error("No se pudo restaurar el evento");
-    return toCalendarEvent(await res.json());
+    return parseEventResponse(res);
   },
 };

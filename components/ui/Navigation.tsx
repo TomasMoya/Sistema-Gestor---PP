@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { GroupFormSheet } from "@/components/groups/GroupFormSheet";
 import { GroupSwitcherSheet } from "@/components/groups/GroupSwitcherSheet";
 import { useGroupContext } from "@/components/groups/GroupProvider";
+import { loadMapLibre } from "@/lib/mapa/maplibre";
 import { groupsRepository, type CreateGroupInput } from "@/lib/repositories/groups-repository";
 import { Icon } from "./Icon";
 
@@ -14,7 +15,18 @@ const DESTINATIONS = [
   { href: "/tareas", label: "Tareas", icon: "task_alt" },
   { href: "/finanzas", label: "Finanzas", icon: "account_balance_wallet" },
   { href: "/calendario", label: "Calendario", icon: "calendar_month" },
+  { href: "/mapa", label: "Mapa", icon: "map" },
 ];
+
+/** Adelanta la descarga de la librería del mapa cuando el usuario está por entrar (pasa el mouse, enfoca o toca). */
+function preloadFor(href: string) {
+  if (href !== "/mapa") return undefined;
+  const preload = () => {
+    // Si falla, la pantalla Mapa lo reintenta y muestra el error.
+    loadMapLibre().catch(() => {});
+  };
+  return { onPointerEnter: preload, onFocus: preload, onTouchStart: preload };
+}
 
 /** Los destinos sin resaltar el activo: shell estático mientras `usePathname()` no se resuelve (p. ej. bajo una ruta dinámica como `/tareas/[id]`). */
 function NavLinksFallback() {
@@ -39,7 +51,7 @@ function NavLinks() {
       {DESTINATIONS.map((destination) => {
         const active = pathname?.startsWith(destination.href) ?? false;
         return (
-          <Link key={destination.href} href={destination.href} aria-current={active ? "page" : undefined}>
+          <Link key={destination.href} href={destination.href} aria-current={active ? "page" : undefined} {...preloadFor(destination.href)}>
             <span className="gp-nav__pill">
               <Icon name={destination.icon} filled={active} />
             </span>
