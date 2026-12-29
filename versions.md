@@ -17,6 +17,17 @@ Se reconoce el prefijo al inicio del mensaje de commit.
 
 ## Versiones publicadas
 
+### 0.9.0
+
+0.8.1 → 0.9.0 · Incremento menor · 1 commits · 2026-12-29
+
+**Nuevas funcionalidades**
+
+- `a6ac7c7` feat: Adding map, modifying forms, adding color for categories
+
+---
+
+
 ### 0.8.1
 
 0.8.0 → 0.8.1 · Incremento parche · 1 commits · 2026-12-21
