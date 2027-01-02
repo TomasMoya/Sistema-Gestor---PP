@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import { ChecklistSheet } from "@/components/checklist/ChecklistSheet";
 import { useGroupContext } from "@/components/groups/GroupProvider";
 import { AppBar } from "@/components/ui/AppBar";
 import { Button } from "@/components/ui/Button";
@@ -48,6 +49,7 @@ export function TareasScreen() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [formTarget, setFormTarget] = useState<"closed" | "create" | Task>("closed");
+  const [checklistTask, setChecklistTask] = useState<Task | null>(null);
   const [snackbar, setSnackbar] = useState<SnackbarState | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
@@ -167,7 +169,8 @@ export function TareasScreen() {
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {
-      if (formTarget !== "closed") return;
+      // Con una hoja abierta los atajos no aplican (p. ej. Espacio tildaría la tarea de atrás).
+      if (formTarget !== "closed" || checklistTask) return;
       const target = event.target as HTMLElement;
       const isTyping = ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable;
       if (isTyping) return;
@@ -191,7 +194,7 @@ export function TareasScreen() {
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [formTarget, isExpanded, flatOrder, selectedId, selectedTask, handleToggle]);
+  }, [formTarget, checklistTask, isExpanded, flatOrder, selectedId, selectedTask, handleToggle]);
 
   useEffect(() => {
     if (searchOpen) requestAnimationFrame(() => searchInputRef.current?.focus());
@@ -304,6 +307,7 @@ export function TareasScreen() {
                 today={TODAY}
                 onToggleDone={() => handleToggle(selectedTask.id, !selectedTask.done)}
                 onEdit={() => setFormTarget(selectedTask)}
+                onChecklist={() => setChecklistTask(selectedTask)}
               />
             ) : (
               <p className="gp-item__meta">Selecciona una tarea para ver el detalle.</p>
@@ -321,6 +325,14 @@ export function TareasScreen() {
           onClose={() => setFormTarget("closed")}
           onSubmit={handleSubmitTaskForm}
           onCreateCategory={handleCreateCategory}
+        />
+      )}
+
+      {checklistTask && (
+        <ChecklistSheet
+          parent={{ type: "task", id: checklistTask.id }}
+          parentTitle={checklistTask.title}
+          onClose={() => setChecklistTask(null)}
         />
       )}
 

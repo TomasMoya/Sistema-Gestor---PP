@@ -64,3 +64,29 @@ export function ownOrGroupFilter(userId: string, groupIds: string[]): string {
   if (groupIds.length === 0) return `user_id.eq.${userId}`;
   return `user_id.eq.${userId},group_id.in.(${groupIds.join(",")})`;
 }
+
+/** Padre de una checklist: una tarea o un evento (exactamente uno de los dos). */
+export type ChecklistParentRef = { taskId: string; eventId?: undefined } | { eventId: string; taskId?: undefined };
+
+/**
+ * Los ítems de checklist no tienen `user_id`/`group_id` propios que alcancen para autorizar:
+ * se puede tocar un ítem si se puede ver su tarea o su evento (propio o de un grupo del usuario,
+ * y sin borrar). Devuelve `true` si el padre es accesible.
+ */
+export async function canAccessChecklistParent(
+  supabase: ReturnType<typeof getSupabaseServerClient>,
+  userId: string,
+  parent: ChecklistParentRef,
+): Promise<boolean> {
+  const groupIds = await getUserGroupIds(supabase, userId);
+  const table = parent.taskId ? "tasks" : "calendar_events";
+  const id = parent.taskId ?? parent.eventId;
+  const { data, error } = await supabase
+    .from(table)
+    .select("id")
+    .eq("id", id)
+    .eq("eliminado", false)
+    .or(ownOrGroupFilter(userId, groupIds))
+    .maybeSingle();
+  return !error && data != null;
+}

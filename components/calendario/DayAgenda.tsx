@@ -13,6 +13,7 @@ interface DayAgendaProps {
   onToggleTask: (id: string, done: boolean) => void;
   onEditEvent: (id: string) => void;
   onDeleteEvent: (id: string) => void;
+  onChecklistEvent: (id: string) => void;
 }
 
 /** "Hoy, martes 27" / "Mañana, miércoles 28" / "Jueves 29". */
@@ -25,7 +26,7 @@ function formatAgendaHeading(selectedDate: string, today: Date): string {
 }
 
 /** Agenda del día seleccionado: tareas, pagos y eventos de ese día, agrupados; oculta los grupos vacíos. */
-export function DayAgenda({ selectedDate, items, today, onToggleTask, onEditEvent, onDeleteEvent }: DayAgendaProps) {
+export function DayAgenda({ selectedDate, items, today, onToggleTask, onEditEvent, onDeleteEvent, onChecklistEvent }: DayAgendaProps) {
   const tasks = items.filter((item) => item.type === "task");
   const payments = items.filter((item) => item.type === "payment");
   const events = items.filter((item) => item.type === "event");
@@ -80,6 +81,7 @@ export function DayAgenda({ selectedDate, items, today, onToggleTask, onEditEven
                 done={item.done}
                 onEdit={() => onEditEvent(item.id)}
                 onDelete={() => onDeleteEvent(item.id)}
+                onChecklist={() => onChecklistEvent(item.id)}
               />
             ))}
           </GroupedList>

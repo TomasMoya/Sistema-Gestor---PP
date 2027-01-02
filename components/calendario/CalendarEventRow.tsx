@@ -7,10 +7,12 @@ interface CalendarEventRowProps {
   done: boolean;
   onEdit: () => void;
   onDelete: () => void;
+  /** Abre la checklist del evento (los eventos de Calendario no tienen hoja de detalle). */
+  onChecklist: () => void;
 }
 
-/** Fila de evento en la agenda de Calendario: título, descripción opcional, etiqueta "Evento" y menú ⋮ (editar/eliminar). Tachado si ya pasó. */
-export function CalendarEventRow({ title, description, done, onEdit, onDelete }: CalendarEventRowProps) {
+/** Fila de evento en la agenda de Calendario: título, descripción opcional, etiqueta "Evento" y menú ⋮ (checklist/editar/eliminar). Tachado si ya pasó. */
+export function CalendarEventRow({ title, description, done, onEdit, onDelete, onChecklist }: CalendarEventRowProps) {
   return (
     <li className={cn("gp-item", "gp-type--event", done && "gp-item--done")}>
       <div className="gp-item__body">
@@ -22,6 +24,7 @@ export function CalendarEventRow({ title, description, done, onEdit, onDelete }:
         <RowMenu
           ariaLabel={`Más opciones: ${title}`}
           items={[
+            { label: "Checklist", icon: "checklist", onSelect: onChecklist },
             { label: "Editar", onSelect: onEdit },
             { label: "Eliminar", tone: "danger", onSelect: onDelete },
           ]}

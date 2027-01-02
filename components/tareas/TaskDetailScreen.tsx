@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { TaskDetailContent } from "./TaskDetailContent";
 import { TaskFormSheet, taskToFormInitial } from "./TaskFormSheet";
 import { getToday } from "@/lib/format";
+import { ChecklistSheet } from "@/components/checklist/ChecklistSheet";
 import { useLatestLoad } from "@/lib/hooks/useLatestLoad";
 import { categoriesRepository, type CreateCategoryInput } from "@/lib/repositories/categories-repository";
 import { tasksRepository } from "@/lib/repositories/tasks-repository";
@@ -24,6 +25,7 @@ export function TaskDetailScreen({ id }: { id: string }) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [error, setError] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [checklistOpen, setChecklistOpen] = useState(false);
 
   const startLoad = useLatestLoad();
 
@@ -78,7 +80,13 @@ export function TaskDetailScreen({ id }: { id: string }) {
       {!error && task === null && <p className="gp-item__meta">No se encontró la tarea.</p>}
       {!error && task && (
         <div className="gp-card gp-detail">
-          <TaskDetailContent task={task} today={TODAY} onToggleDone={handleToggleDone} onEdit={() => setEditing(true)} />
+          <TaskDetailContent
+            task={task}
+            today={TODAY}
+            onToggleDone={handleToggleDone}
+            onEdit={() => setEditing(true)}
+            onChecklist={() => setChecklistOpen(true)}
+          />
         </div>
       )}
 
@@ -90,6 +98,10 @@ export function TaskDetailScreen({ id }: { id: string }) {
           onSubmit={handleEditSubmit}
           onCreateCategory={handleCreateCategory}
         />
+      )}
+
+      {checklistOpen && task && (
+        <ChecklistSheet parent={{ type: "task", id: task.id }} parentTitle={task.title} onClose={() => setChecklistOpen(false)} />
       )}
     </>
   );

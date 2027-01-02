@@ -16,9 +16,11 @@ interface TaskDetailContentProps {
   onDelete?: () => void;
   /** Vista de solo lectura (p. ej. desde Hoy): oculta "Marcar hecha"/"Editar". */
   readOnly?: boolean;
+  /** Si se pasa, agrega "Checklist" (también en solo lectura: ahí la checklist se ve sin editar). */
+  onChecklist?: () => void;
 }
 
-export function TaskDetailContent({ task, today, onToggleDone, onEdit, onDelete, readOnly }: TaskDetailContentProps) {
+export function TaskDetailContent({ task, today, onToggleDone, onEdit, onDelete, readOnly, onChecklist }: TaskDetailContentProps) {
   const soon = task.dueDate ? formatRelativeSoon(task.dueDate, today) : null;
   const priority = PRIORITY_TAG[task.priority];
 
@@ -75,15 +77,24 @@ export function TaskDetailContent({ task, today, onToggleDone, onEdit, onDelete,
           <Icon name="chevron_right" />
         </Link>
       )}
-      {!readOnly && (
+      {(!readOnly || onChecklist) && (
         <div className="gp-actions">
-          <Button variant="filled" icon="check" onClick={onToggleDone}>
-            {task.done ? "Marcar como pendiente" : "Marcar como hecha"}
-          </Button>
-          <Button variant="outlined" icon="edit" onClick={onEdit}>
-            Editar
-          </Button>
-          {onDelete && (
+          {!readOnly && (
+            <>
+              <Button variant="filled" icon="check" onClick={onToggleDone}>
+                {task.done ? "Marcar como pendiente" : "Marcar como hecha"}
+              </Button>
+              <Button variant="outlined" icon="edit" onClick={onEdit}>
+                Editar
+              </Button>
+            </>
+          )}
+          {onChecklist && (
+            <Button variant="outlined" icon="checklist" onClick={onChecklist}>
+              Checklist
+            </Button>
+          )}
+          {!readOnly && onDelete && (
             <Button variant="text" icon="delete" onClick={onDelete}>
               Eliminar
             </Button>

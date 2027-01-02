@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ChecklistSheet } from "@/components/checklist/ChecklistSheet";
 import { useGroupContext } from "@/components/groups/GroupProvider";
 import { AppBar } from "@/components/ui/AppBar";
 import { Button } from "@/components/ui/Button";
@@ -58,6 +59,7 @@ export function CalendarioScreen() {
   const [categories, setCategories] = useState<Category[]>([]);
   const [createStep, setCreateStep] = useState<CreateStep>("closed");
   const [editingEvent, setEditingEvent] = useState<CalendarEventEntry | null>(null);
+  const [checklistEvent, setChecklistEvent] = useState<CalendarEventEntry | null>(null);
   const [snackbar, setSnackbar] = useState<SnackbarState | null>(null);
   const [error, setError] = useState(false);
   const [visibleMonth, setVisibleMonth] = useState(() => new Date(TODAY.getFullYear(), TODAY.getMonth(), 1));
@@ -181,6 +183,10 @@ export function CalendarioScreen() {
     setEditingEvent(events?.find((event) => event.id === id) ?? null);
   }
 
+  function handleChecklistEvent(id: string) {
+    setChecklistEvent(events?.find((event) => event.id === id) ?? null);
+  }
+
   async function handleUpdateEvent(input: CreateCalendarEventInput) {
     if (!editingEvent) return;
     const updated = await calendarEventsRepository.updateEvent(editingEvent.id, input);
@@ -297,6 +303,7 @@ export function CalendarioScreen() {
               onToggleTask={handleToggleTask}
               onEditEvent={handleEditEvent}
               onDeleteEvent={handleDeleteEvent}
+              onChecklistEvent={handleChecklistEvent}
             />
 
             <section className="gp-section gp-next" aria-label="Próximos días">
@@ -354,6 +361,14 @@ export function CalendarioScreen() {
           onClose={() => setEditingEvent(null)}
           onSubmit={handleUpdateEvent}
           onCreateCategory={handleCreateCategory}
+        />
+      )}
+
+      {checklistEvent && (
+        <ChecklistSheet
+          parent={{ type: "event", id: checklistEvent.id }}
+          parentTitle={checklistEvent.title}
+          onClose={() => setChecklistEvent(null)}
         />
       )}
 

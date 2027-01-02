@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { ChecklistDraftField } from "@/components/checklist/ChecklistDraftField";
 import { LocationField } from "@/components/mapa/LocationField";
 import { Button } from "@/components/ui/Button";
 import { Field } from "@/components/ui/Field";
@@ -20,6 +21,8 @@ export interface TaskFormInput {
   category?: string;
   amount?: number;
   location?: GeoLocation;
+  /** Solo al crear: ítems de checklist que se guardan junto con la tarea. */
+  checklist?: string[];
 }
 
 /** Precarga la hoja de edición con los valores actuales de la tarea. */
@@ -56,6 +59,7 @@ export function TaskFormSheet({ categories, initial, defaultDate, onClose, onSub
   const [amount, setAmount] = useState(initial?.amount != null ? (initial.amount / 100).toString().replace(".", ",") : "");
   const [location, setLocation] = useState(() => toLocationDraft(initial?.location));
   const [locationError, setLocationError] = useState<string>();
+  const [checklist, setChecklist] = useState<string[]>([]);
   const [addingCategory, setAddingCategory] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -82,6 +86,7 @@ export function TaskFormSheet({ categories, initial, defaultDate, onClose, onSub
         category: category || undefined,
         amount: amount ? Math.round(parseFloat(amount.replace(",", ".")) * 100) : undefined,
         location: fromLocationDraft(location),
+        checklist: initial ? undefined : checklist,
       });
     } finally {
       setSubmitting(false);
@@ -166,6 +171,8 @@ export function TaskFormSheet({ categories, initial, defaultDate, onClose, onSub
           hint="Si la agregás, vas a ver esta tarea como un punto en el Mapa."
           error={locationError}
         />
+        {/* Al editar, la checklist se gestiona desde el botón "Checklist" del detalle. */}
+        {!initial && <ChecklistDraftField id="task-checklist" items={checklist} onChange={setChecklist} />}
       </form>
     </Sheet>
   );

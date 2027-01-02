@@ -9,10 +9,12 @@ interface EventDetailContentProps {
   /** Sin estas acciones el detalle es de solo lectura (pantalla Hoy: no se puede editar desde ahí). */
   onEdit?: () => void;
   onDelete?: () => void;
+  /** Abre la checklist del evento; se muestra aunque no haya editar/eliminar (Hoy, solo lectura). */
+  onChecklist?: () => void;
 }
 
 /** Detalle de un evento: fecha, categoría, ubicación y descripción (solo lo que tenga). */
-export function EventDetailContent({ event, onEdit, onDelete }: EventDetailContentProps) {
+export function EventDetailContent({ event, onEdit, onDelete, onChecklist }: EventDetailContentProps) {
   return (
     <>
       <div className="gp-detail__head">
@@ -56,11 +58,16 @@ export function EventDetailContent({ event, onEdit, onDelete }: EventDetailConte
           </>
         )}
       </dl>
-      {(onEdit || onDelete) && (
+      {(onEdit || onDelete || onChecklist) && (
         <div className="gp-actions">
           {onEdit && (
             <Button variant="outlined" icon="edit" onClick={onEdit}>
               Editar
+            </Button>
+          )}
+          {onChecklist && (
+            <Button variant="outlined" icon="checklist" onClick={onChecklist}>
+              Checklist
             </Button>
           )}
           {onDelete && (

@@ -1,6 +1,7 @@
 import { apiFetch } from "../supabase-browser";
 import { locationFromDb, locationToDb } from "../mapa/location";
 import { fetchCategoryMap } from "./categories-repository";
+import { addChecklistAfterCreate } from "./checklist-repository";
 import type { CalendarEventEntry, CategoryRef, GeoLocation } from "../types";
 import type { CalendarEvent as DbCalendarEvent } from "@/types/calendar-event";
 
@@ -12,6 +13,8 @@ export interface CreateCalendarEventInput {
   /** Id de una fila de `categories`. */
   category?: string;
   location?: GeoLocation;
+  /** Ítems de checklist a crear junto con el evento (solo al crear; después se gestionan aparte). */
+  checklist?: string[];
 }
 
 export interface CalendarEventsRepository {
@@ -69,7 +72,9 @@ export const calendarEventsRepository: CalendarEventsRepository = {
       body: JSON.stringify(eventInputToDbFields(input)),
     });
     if (!res.ok) throw new Error("No se pudo guardar el evento");
-    return parseEventResponse(res);
+    const event = await parseEventResponse(res);
+    await addChecklistAfterCreate({ type: "event", id: event.id }, input.checklist);
+    return event;
   },
   async updateEvent(id, input) {
     const res = await apiFetch(`/api/calendar-events/${id}`, {

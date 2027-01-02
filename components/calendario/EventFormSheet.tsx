@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { ChecklistDraftField } from "@/components/checklist/ChecklistDraftField";
 import { LocationField } from "@/components/mapa/LocationField";
 import { Button } from "@/components/ui/Button";
 import { CategoryFormSheet } from "@/components/ui/CategoryFormSheet";
@@ -47,6 +48,7 @@ export function EventFormSheet({ categories, initial, defaultDate, onClose, onSu
   const [location, setLocation] = useState(() => toLocationDraft(initial?.location));
   const [locationError, setLocationError] = useState<string>();
   const [missingBoth, setMissingBoth] = useState(false);
+  const [checklist, setChecklist] = useState<string[]>([]);
   const [addingCategory, setAddingCategory] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
@@ -76,6 +78,7 @@ export function EventFormSheet({ categories, initial, defaultDate, onClose, onSu
         date: date || undefined,
         category: category || undefined,
         location: fromLocationDraft(location),
+        checklist: initial ? undefined : checklist,
       });
     } finally {
       setSubmitting(false);
@@ -162,6 +165,8 @@ export function EventFormSheet({ categories, initial, defaultDate, onClose, onSu
             Agregá una fecha, una ubicación o ambas: sin ninguna, el evento no aparecería en ningún lado.
           </p>
         )}
+        {/* Al editar, la checklist se gestiona desde el botón "Checklist" del detalle. */}
+        {!initial && <ChecklistDraftField id="event-checklist" items={checklist} onChange={setChecklist} />}
       </form>
     </Sheet>
   );

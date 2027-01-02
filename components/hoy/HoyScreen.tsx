@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { ChecklistSheet } from "@/components/checklist/ChecklistSheet";
 import { useGroupContext } from "@/components/groups/GroupProvider";
 import { GroupMembersSheet } from "@/components/groups/GroupMembersSheet";
 import { InviteMemberSheet } from "@/components/groups/InviteMemberSheet";
@@ -38,7 +39,7 @@ import { groupsRepository } from "@/lib/repositories/groups-repository";
 import { tasksRepository } from "@/lib/repositories/tasks-repository";
 import { useBaseCurrency } from "@/lib/hooks/useBaseCurrency";
 import { useLatestLoad } from "@/lib/hooks/useLatestLoad";
-import type { CalendarEventEntry, FinanceData, Movement, Task } from "@/lib/types";
+import type { CalendarEventEntry, ChecklistParent, FinanceData, Movement, Task } from "@/lib/types";
 import type { Category } from "@/types/category";
 
 const TODAY = getToday();
@@ -62,6 +63,8 @@ export function HoyScreen() {
 
   const [createStep, setCreateStep] = useState<CreateStep>("closed");
   const [detailItem, setDetailItem] = useState<CalendarItem | null>(null);
+  /** Checklist abierta desde un detalle (solo lectura en Hoy); al cerrarla se vuelve a ese detalle. */
+  const [checklistFor, setChecklistFor] = useState<{ parent: ChecklistParent; title: string } | null>(null);
   const [membersOpen, setMembersOpen] = useState(false);
   const [inviteOpen, setInviteOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -171,14 +174,31 @@ export function HoyScreen() {
     setSnackbar({ message: `Invitación enviada a ${email}` });
   }
 
+  function closeDetail() {
+    setDetailItem(null);
+    setChecklistFor(null);
+  }
+
   function renderDetail() {
     if (!detailItem) return null;
 
+    // Reemplaza a la hoja de detalle (nunca encima); al cerrarla vuelve a ella.
+    if (checklistFor) {
+      return (
+        <ChecklistSheet parent={checklistFor.parent} parentTitle={checklistFor.title} readOnly onClose={() => setChecklistFor(null)} />
+      );
+    }
+
     if (detailItem.type === "task") {
       return (
-        <Sheet title="Detalle de tarea" onClose={() => setDetailItem(null)}>
+        <Sheet title="Detalle de tarea" onClose={closeDetail}>
           <div className="gp-detail" style={{ padding: 0 }}>
-            <TaskDetailContent task={detailItem.task} today={TODAY} readOnly />
+            <TaskDetailContent
+              task={detailItem.task}
+              today={TODAY}
+              readOnly
+              onChecklist={() => setChecklistFor({ parent: { type: "task", id: detailItem.task.id }, title: detailItem.task.title })}
+            />
           </div>
         </Sheet>
       );
@@ -188,9 +208,12 @@ export function HoyScreen() {
       const event = events?.find((e) => e.id === detailItem.id);
       if (!event) return null;
       return (
-        <Sheet title="Detalle de evento" onClose={() => setDetailItem(null)}>
+        <Sheet title="Detalle de evento" onClose={closeDetail}>
           <div className="gp-detail" style={{ padding: 0 }}>
-            <EventDetailContent event={event} />
+            <EventDetailContent
+              event={event}
+              onChecklist={() => setChecklistFor({ parent: { type: "event", id: event.id }, title: event.title })}
+            />
           </div>
         </Sheet>
       );
@@ -200,9 +223,14 @@ export function HoyScreen() {
     const paymentTask = tasks?.find((task) => task.paymentId === detailItem.id);
     if (paymentTask) {
       return (
-        <Sheet title="Detalle de pago" onClose={() => setDetailItem(null)}>
+        <Sheet title="Detalle de pago" onClose={closeDetail}>
           <div className="gp-detail" style={{ padding: 0 }}>
-            <TaskDetailContent task={paymentTask} today={TODAY} readOnly />
+            <TaskDetailContent
+              task={paymentTask}
+              today={TODAY}
+              readOnly
+              onChecklist={() => setChecklistFor({ parent: { type: "task", id: paymentTask.id }, title: paymentTask.title })}
+            />
           </div>
         </Sheet>
       );
@@ -210,7 +238,7 @@ export function HoyScreen() {
     const movement = movements?.find((m) => m.id === detailItem.id);
     if (!movement) return null;
     return (
-      <Sheet title="Detalle de pago" onClose={() => setDetailItem(null)}>
+      <Sheet title="Detalle de pago" onClose={closeDetail}>
         <div className="gp-detail" style={{ padding: 0 }}>
           <MovementDetailContent movement={movement} />
         </div>

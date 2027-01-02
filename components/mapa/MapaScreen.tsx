@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { CreateChooserSheet, type CreateKind } from "@/components/calendario/CreateChooserSheet";
+import { ChecklistSheet } from "@/components/checklist/ChecklistSheet";
 import { EventDetailContent } from "@/components/calendario/EventDetailContent";
 import { EventFormSheet, eventToFormInitial } from "@/components/calendario/EventFormSheet";
 import { useGroupContext } from "@/components/groups/GroupProvider";
@@ -39,8 +40,9 @@ type Overlay =
   | { type: "create"; kind: "task" | "event" }
   | { type: "stack"; points: MapPoint[] }
   | { type: "detail"; point: MapPoint; status: "loading" | "missing" | "error" }
-  | { type: "task"; task: Task; editing: boolean }
-  | { type: "event"; event: CalendarEventEntry; editing: boolean };
+  // `checklist`: la hoja de checklist reemplaza al detalle (nunca encima) y al cerrarla se vuelve a él.
+  | { type: "task"; task: Task; editing: boolean; checklist?: boolean }
+  | { type: "event"; event: CalendarEventEntry; editing: boolean; checklist?: boolean };
 
 type SnackbarState = { message: string; actionLabel?: string; onAction?: () => void };
 
@@ -294,6 +296,15 @@ export function MapaScreen() {
         );
       case "task": {
         const { task } = overlay;
+        if (overlay.checklist) {
+          return (
+            <ChecklistSheet
+              parent={{ type: "task", id: task.id }}
+              parentTitle={task.title}
+              onClose={() => setOverlay({ type: "task", task, editing: false })}
+            />
+          );
+        }
         if (overlay.editing) {
           return (
             <TaskFormSheet
@@ -314,6 +325,7 @@ export function MapaScreen() {
                 onToggleDone={() => handleToggleTask(task)}
                 onEdit={() => setOverlay({ type: "task", task, editing: true })}
                 onDelete={() => handleDeleteTask(task)}
+                onChecklist={() => setOverlay({ type: "task", task, editing: false, checklist: true })}
               />
             </div>
           </Sheet>
@@ -321,6 +333,15 @@ export function MapaScreen() {
       }
       case "event": {
         const { event } = overlay;
+        if (overlay.checklist) {
+          return (
+            <ChecklistSheet
+              parent={{ type: "event", id: event.id }}
+              parentTitle={event.title}
+              onClose={() => setOverlay({ type: "event", event, editing: false })}
+            />
+          );
+        }
         if (overlay.editing) {
           return (
             <EventFormSheet
@@ -339,6 +360,7 @@ export function MapaScreen() {
                 event={event}
                 onEdit={() => setOverlay({ type: "event", event, editing: true })}
                 onDelete={() => handleDeleteEvent(event)}
+                onChecklist={() => setOverlay({ type: "event", event, editing: false, checklist: true })}
               />
             </div>
           </Sheet>

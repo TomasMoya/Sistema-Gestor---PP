@@ -87,6 +87,19 @@ export interface CalendarEventEntry {
   location?: GeoLocation;
 }
 
+/** Ítem tildable de la checklist de una tarea o un evento. */
+export interface ChecklistItem {
+  id: string;
+  text: string;
+  done: boolean;
+}
+
+/** De quién es una checklist: cada tarea o evento tiene (como mucho) una. */
+export interface ChecklistParent {
+  type: "task" | "event";
+  id: string;
+}
+
 export type GoalIcon =
   | "directions_car"
   | "cottage"

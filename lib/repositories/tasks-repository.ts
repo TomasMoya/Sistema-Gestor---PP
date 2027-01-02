@@ -1,6 +1,7 @@
 import { addDays, toISODate } from "../format";
 import { apiFetch } from "../supabase-browser";
 import { fetchCategoryMap } from "./categories-repository";
+import { addChecklistAfterCreate } from "./checklist-repository";
 import { locationFromDb, locationToDb } from "../mapa/location";
 import type { CategoryRef, GeoLocation, Priority, Task } from "../types";
 import type { Task as DbTask } from "@/types/task";
@@ -15,6 +16,8 @@ export interface CreateTaskInput {
   category?: string;
   amount?: number; // céntimos
   location?: GeoLocation;
+  /** Ítems de checklist a crear junto con la tarea (solo al crear; después se gestionan aparte). */
+  checklist?: string[];
 }
 
 /**
@@ -125,7 +128,9 @@ export const tasksRepository: TasksRepository = {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(taskInputToDbFields(input)),
     });
-    return parseTaskResponse(res);
+    const task = await parseTaskResponse(res);
+    await addChecklistAfterCreate({ type: "task", id: task.id }, input.checklist);
+    return task;
   },
 
   async updateTask(id, input) {

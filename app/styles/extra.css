@@ -655,3 +655,21 @@ button.gp-field__control[aria-pressed="true"] { background: var(--primary-soft);
   .gp-maparea { position: sticky; top: 0; }
   .gp-map { height: calc(100dvh - 150px); }
 }
+
+/* ---------- Checklists de tareas y eventos (components/checklist/) ---------- */
+.gp-checklist { list-style: none; margin: 0; padding: 0; background: var(--surface-raised); border: 1px solid var(--outline); border-radius: var(--radius-lg); overflow: hidden; }
+.gp-checklist > li + li { border-top: 1px solid var(--outline); }
+.gp-checklist__item { display: flex; align-items: center; gap: var(--space-3); min-height: 56px; padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4); }
+.gp-checklist__item--draft { min-height: 44px; gap: var(--space-2); }
+.gp-checklist__text { flex: 1; min-width: 0; font: 500 16px/22px var(--font-sans); color: var(--ink); overflow-wrap: anywhere; }
+.gp-checklist__item--draft .gp-checklist__text { font-weight: 400; font-size: 15px; }
+.gp-checklist__item.is-done .gp-checklist__text { text-decoration: line-through; color: var(--ink-muted); }
+.gp-checklist__bullet { width: 6px; height: 6px; border-radius: var(--radius-full); background: var(--primary); flex: none; }
+/* Casilla de solo lectura (Hoy): mismo dibujo que `.gp-check`, atenuado y sin interacción. */
+.gp-checklist__status { display: grid; place-items: center; flex: none; opacity: .7; }
+.gp-checklist__item.is-done .gp-checklist__status .gp-check__box { background: var(--primary); box-shadow: none; color: var(--on-primary); }
+.gp-checklist__item:not(:has(.gp-iconbtn)) { padding-right: var(--space-4); }
+.gp-checklist__add { display: flex; gap: var(--space-2); align-items: center; }
+.gp-checklist__add .gp-field__control { flex: 1; min-width: 0; }
+.gp-checklist__owner { margin: calc(-1 * var(--space-3)) 0 0; display: flex; align-items: center; gap: 6px; font: 400 14px/20px var(--font-sans); color: var(--ink-muted); }
+.gp-checklist__owner::before { content: ""; width: 8px; height: 8px; border-radius: var(--radius-full); background: var(--type); flex: none; }
