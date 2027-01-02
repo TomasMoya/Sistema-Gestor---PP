@@ -17,6 +17,17 @@ Se reconoce el prefijo al inicio del mensaje de commit.
 
 ## Versiones publicadas
 
+### 0.10.0
+
+0.9.1 → 0.10.0 · Incremento menor · 1 commits · 2027-01-02
+
+**Nuevas funcionalidades**
+
+- `0392c18` feat: adding checkpoints for tasks and events
+
+---
+
+
 ### 0.9.1
 
 0.9.0 → 0.9.1 · Incremento parche · 1 commits · 2026-12-29
